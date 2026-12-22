@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>키맵 보관함</title>
+<meta name="claude:search" content="A keymap archive for VIA mechanical keyboards. Drop in the JSON files saved from VIA and every layer is drawn on the real keyboard layout, with saved versions, layer names, key search and a change comparison. Pastel pink and beige retro window look, in Korean. Also: VIA keymap viewer, layer cheat sheet, keyboard layout backup.">
+<link rel="icon" type="image/png" href="https://hyunra94.github.io/assets/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#ffc9d6">
+<meta name="apple-mobile-web-app-title" content="키맵 보관함">
+<meta name="description" content="VIA 키보드의 모든 레이어를 한 화면에서 보는 보관함">
+<meta property="og:title" content="키맵 보관함">
+<meta property="og:description" content="VIA 키보드의 모든 레이어를 한 화면에서 보는 보관함">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://hyunra94.github.io/assets/og-default.png">
+<meta property="og:url" content="https://hyunra.kr/key/">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff0f3;--paper:#fffaf6;--ink:#4b3440;--soft:#80616f;--line:#dcb3c0;--pink:#ffc9d6;--hot:#c72f65;--beige:#f6e6d8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:auto;padding-inline:16px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.field{min-height:44px;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 14px}
+button{cursor:pointer;font-weight:500}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+button.bad{color:#a81f3f}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pink);border-bottom:1.5px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:16px}
+h1{font-size:28px;line-height:1.1;font-weight:800;margin:0;display:flex;align-items:center;gap:10px}
+h1 svg{width:32px;height:32px;flex:none}
+#note{font-size:14px;color:var(--soft);margin:0;padding-top:10px}
+#note:empty{display:none}
+#boards{display:flex;gap:8px;overflow-x:auto;padding-block:14px 4px}
+#boards button{flex:none}
+#boards button[aria-pressed=true],#chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style>
+<header><div class="wrap">
+<h1><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g fill="#fff"><path d="M6 1h4v4H6zM1 6h4v4H1zM11 6h4v4h-4zM3 11h4v4H3zM9 11h4v4H9z"/></g><g fill="#ee7f9f"><path d="M6 5h4v6H6zM5 6h6v4H5z"/></g><path fill="#ffe08a" d="M7 7h2v2H7z"/></svg>키맵 보관함</h1>
+<div class="row"><button id="inst" hidden>앱 설치</button><button class="go" id="add">VIA 파일 추가</button></div>
+</div></header>
+<input type="file" id="file" multiple hidden>
+<input type="file" id="defFile" hidden>
+<main class="wrap">
+<p id="note" role="status">저장된 키맵을 불러오는 중이에요.</p>
+<nav id="boards" aria-label="키보드"></nav>
+<style>
+#empty{background:var(--beige);border-radius:18px;padding:20px;margin-block:14px 18px;word-break:keep-all}
+#empty h2{margin:0 0 6px;font-size:22px;line-height:1.3}
+#empty p{margin:0 0 6px;max-width:65ch}
+#bar{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end;padding-block:12px}
+#bar label{font-size:14px;color:var(--soft);display:grid;gap:3px}
+#bar select,#bar input{color:var(--ink);font-size:16px;width:100%}
+#memo{margin:0 0 10px;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-block:12px}
+#chips button{flex:none}
+</style>
+<section id="empty" hidden>
+<h2>VIA에서 저장한 파일을 넣으면 이렇게 보여요</h2>
+<p>VIA의 Save + Load 탭에서 Save를 누르고, 받은 JSON 파일을 위의 'VIA 파일 추가'로 넣어 주세요. 여러 개를 한 번에 넣어도 돼요.</p>
+<p>아래는 예시 키맵이에요. 파일을 추가하면 사라져요.</p>
+</section>
+<section id="tools" hidden>
+<div id="bar">
+<label>세팅 버전<select id="ver"></select></label>
+<label>바뀐 키 비교<select id="cmp"></select></label>
+<label>키 찾기<input class="field" id="q" type="search" placeholder="예: 볼륨, Ctrl+C, Esc" autocomplete="off"></label>
+</div>
+<p id="memo" hidden></p>
+<div class="row" id="acts">
+<button id="zoom">한눈에 보기</button>
+<button id="editV">버전 수정</button>
+<button id="editB">키보드 수정</button>
+<button id="down" hidden>JSON 내려받기</button>
+<button id="bak" hidden>전체 백업</button>
+</div>
+<div id="chips" aria-label="레이어 고르기"></div>
+</section>
+<style>
+.win{border:1.5px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 5px 16px #b9738a26;margin-bottom:20px;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:6px 14px;background:var(--c);border-bottom:1.5px solid var(--line)}
+.top b{flex:none;font-size:17px}
+.top input{flex:1;border:0;background:transparent;min-height:40px;font-size:16px;font-weight:500;border-radius:8px;padding:0 8px}
+.top input::placeholder{color:var(--ink);opacity:.65;font-weight:400}
+.top input:hover,.top input:focus{background:#ffffff80}
+.top span{flex:none;font-size:14px}
+.pan{overflow-x:auto;padding:14px}
+.kb{position:relative;margin:auto;width:calc(var(--u)*var(--bw));height:calc(var(--u)*var(--bh))}
+.k{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w) - 3px);height:calc(var(--u)*var(--h) - 3px);min-height:0;padding:1px;border:1px solid #d9bcae;border-bottom-width:3px;border-radius:7px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;overflow:hidden;font-weight:500;font-size:calc(var(--u)*var(--f));overflow-wrap:anywhere;word-break:keep-all}
+.k small{font-size:calc(var(--u)*.19);font-weight:700;color:var(--hot);white-space:nowrap}
+.k.tr{background:transparent;border-style:dashed;border-bottom-width:1px;color:#a58d97;font-weight:400}
+.k.no{background:#f4e9e3;border-color:#ead9d0;border-bottom-width:1px}
+.k.ly{background:var(--lc);font-weight:700}
+.k.sp{background:#f3ecff}
+.k.uk{background:#fff3c9;border-color:#c99a2e}
+.k.kn{border-radius:50%}
+.k.ch{border:2.5px solid var(--hot)}
+.dim .k:not(.hit){opacity:.22}
+.k.hit{background:#ffe58f;border-color:#8a5a00;color:#3b2700;opacity:1}
+.more{padding:0 16px 12px;font-size:15px}
+.more p{margin:4px 0}
+summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
+summary::before{content:"▸ ";white-space:pre}details[open]>summary::before{content:"▾ "}
+.chg{columns:220px;margin:0;padding:0;list-style:none}
+.chg li{break-inside:avoid;padding:2px 0}
+.chg s{color:var(--soft)}
+#blank{color:var(--soft);font-size:15px}
+.macs{margin:0;padding:12px 16px;display:grid;gap:6px}
+.macs code{overflow-wrap:anywhere;font-size:15px}
+#warn{background:var(--beige);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+#warn p{margin:0 0 10px}
+footer{font-size:13px;color:var(--soft);padding-block:12px 36px}footer a{color:inherit}
+dialog{border:1.5px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:0;box-shadow:0 14px 40px #6b2d4433}
+dialog::backdrop{background:#4b344066}
+dialog form{padding:18px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:20px;line-height:1.3}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+dialog input,dialog select,dialog textarea{color:var(--ink);font-size:16px;width:100%}
+dialog p{margin:0}dialog .row{justify-content:flex-end}
+#dErr{color:#a81f3f}#dErr:empty{display:none}
+</style>
+<div id="warn" hidden><p id="warnT"></p><button id="defBtn">배열 정의 파일 넣기</button></div>
+<div id="layers"></div>
+<p id="blank"></p>
+<footer><p id="ios" hidden>아이폰에서는 Safari의 공유 버튼에서 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.</p>키보드 배열 정보: <a href="https://github.com/the-via/keyboards">the-via/keyboards</a> (GPL-3.0)</footer>
+</main>
+<dialog id="dlg"><form id="form" method="dialog"><h2 id="dT"></h2><div id="dB" style="display:grid;gap:12px"></div><p id="dErr" role="alert"></p><div class="row" id="dA"></div></form></dialog>
+<script>
+// VIA 배열 정의(KLE 형식) → [행,열,x,y,w,h,옵션,선택,노브,회전,rx,ry] 목록
+const DEFK=[0,0,0,0,1,1,-1,0,-1,0,0,0];
+function parseDef(d){
+  const keys=[];let x=0,y=0,r=0,rx=0,ry=0;
+  for(const row of d.layouts.keymap){
+    if(!Array.isArray(row))continue;
+    let w=1,h=1,decal=false;
+    for(const it of row){
+      if(typeof it==='string'){
+        const p=it.split('\n'),rc=/^\s*(\d+)\s*,\s*(\d+)/.exec(p[0]),op=/^\s*(\d+)\s*,\s*(\d+)/.exec(p[3]||''),en=/^e(\d+)/.exec((p[9]||p[4]||'').trim());
+        if(!decal&&(rc||en)){
+          const k=[rc?+rc[1]:-1,rc?+rc[2]:-1,x,y,w,h,op?+op[1]:-1,op?+op[2]:0,en?+en[1]:-1,r,r?rx:0,r?ry:0].map(n=>Math.round(n*1000)/1000);
+          while(k.length>4&&k[k.length-1]===DEFK[k.length-1])k.pop();
+          keys.push(k);
+        }
+        x+=w;w=h=1;decal=false;
+      }else{
+        if(it.r!=null)r=it.r;
+        if(it.rx!=null){rx=it.rx;x=rx;y=ry}
+        if(it.ry!=null){ry=it.ry;y=ry;x=rx}
+        if(it.x)x+=it.x;if(it.y)y+=it.y;
+        if(it.w)w=it.w;if(it.h)h=it.h;if(it.d)decal=true;
+      }
+    }
+    y++;x=rx;
+  }
+  const out={id:parseInt(d.vendorId)*65536+parseInt(d.productId),name:String(d.name||''),rows:+d.matrix.rows,cols:+d.matrix.cols,keys:JSON.stringify(keys)};
+  if(d.layouts.labels&&d.layouts.labels.length)out.labels=JSON.stringify(d.layouts.labels);
+  if(d.customKeycodes&&d.customKeycodes.length)out.custom=JSON.stringify(d.customKeycodes.map(c=>[String(c.shortName||c.name||''),String(c.title||c.name||'')]));
+  return out;
+}
+
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#ffd3de','#e3d6ff','#cfeee0','#ffe6b3','#cfe6ff','#ffd9c2','#e9efbf','#f5cff0'],col=n=>COL[n%COL.length];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+/* 키코드 → 읽기 쉬운 이름 */
+const N={};
+const put=s=>s.trim().split(/\s+/).forEach(p=>{const i=p.indexOf('=');for(const k of p.slice(0,i).split('|'))N[k]=p.slice(i+1).replace(/_/g,' ')});
+put(`ENT|ENTER=Enter ESC|ESCAPE=Esc BSPC|BSPACE|BACKSPACE=Backspace TAB=Tab SPC|SPACE=Space MINS|MINUS=- EQL|EQUAL== LBRC|LBRACKET|LEFT_BRACKET=[ RBRC|RBRACKET|RIGHT_BRACKET=] BSLS|BSLASH|BACKSLASH=\\ NUHS|NONUS_HASH=# NUBS|NONUS_BSLASH|NONUS_BACKSLASH=\\ SCLN|SCOLON|SEMICOLON=; QUOT|QUOTE=' GRV|GRAVE|ZKHK=\` COMM|COMMA=, DOT=. SLSH|SLASH=/ CAPS|CLCK|CAPSLOCK|CAPS_LOCK=Caps PSCR|PSCREEN|PRINT_SCREEN=PrtSc SLCK|SCRL|SCROLLLOCK|SCROLL_LOCK=ScrLk PAUS|BRK|PAUSE=Pause INS|INSERT=Insert HOME=Home PGUP|PAGE_UP=PgUp DEL|DELETE=Delete END=End PGDN|PGDOWN|PAGE_DOWN=PgDn RGHT|RIGHT=→ LEFT=← DOWN=↓ UP=↑ NLCK|NUMLOCK|NUM_LOCK|NUM=NumLk PSLS|KP_SLASH=Num_/ PAST|KP_ASTERISK=Num_* PMNS|KP_MINUS=Num_- PPLS|KP_PLUS=Num_+ PENT|KP_ENTER=Num_Enter PDOT|KP_DOT=Num_. PEQL|KP_EQUAL=Num_= APP|APPLICATION=메뉴
+LCTL|LCTRL|LEFT_CTRL=Ctrl RCTL|RCTRL|RIGHT_CTRL=R_Ctrl LSFT|LSHIFT|LEFT_SHIFT=Shift RSFT|RSHIFT|RIGHT_SHIFT=R_Shift LALT|LOPT|LEFT_ALT=Alt RALT|ROPT|ALGR|RIGHT_ALT=R_Alt LGUI|LCMD|LWIN|LEFT_GUI=Win/⌘ RGUI|RCMD|RWIN|RIGHT_GUI=R_Win/⌘
+LANG1|LNG1|HAEN|LANGUAGE_1=한/영 LANG2|LNG2|HANJ|LANGUAGE_2=한자 MUTE|AUDIO_MUTE=음소거 VOLU|AUDIO_VOL_UP=볼륨_+ VOLD|AUDIO_VOL_DOWN=볼륨_- MNXT|MEDIA_NEXT_TRACK=다음_곡 MPRV|MEDIA_PREV_TRACK=이전_곡 MSTP|MEDIA_STOP=정지 MPLY|MEDIA_PLAY_PAUSE=재생_정지 MFFD|MEDIA_FAST_FORWARD=빨리감기 MRWD|MEDIA_REWIND=되감기 MSEL|MEDIA_SELECT=미디어 EJCT|MEDIA_EJECT=꺼내기 MAIL=메일 CALC|CALCULATOR=계산기 MYCM|MY_COMPUTER=내_PC WSCH|WWW_SEARCH=웹_검색 WHOM|WWW_HOME=웹_홈 WBAK|WWW_BACK=웹_뒤로 WFWD|WWW_FORWARD=웹_앞으로 WSTP|WWW_STOP=웹_정지 WREF|WWW_REFRESH=새로고침 WFAV|WWW_FAVORITES=즐겨찾기 BRIU|BRIGHTNESS_UP=화면_밝게 BRID|BRIGHTNESS_DOWN=화면_어둡게 PWR|SYSTEM_POWER|POWER=전원 SLEP|SYSTEM_SLEEP=절전 WAKE|SYSTEM_WAKE=깨우기 UNDO=실행취소 CUT=잘라내기 COPY=복사 PSTE|PASTE=붙여넣기 FIND=찾기 AGIN|AGAIN=다시실행 MCTL|MISSION_CONTROL=Mission_Control LPAD|LAUNCHPAD=Launchpad ASST|ASSISTANT=음성비서 CPNL|CONTROL_PANEL=제어판
+MS_U|MS_UP=마우스_↑ MS_D|MS_DOWN=마우스_↓ MS_L|MS_LEFT=마우스_← MS_R|MS_RIGHT=마우스_→ BTN1|MS_BTN1=왼쪽_클릭 BTN2|MS_BTN2=우클릭 BTN3|MS_BTN3=휠_클릭 BTN4|MS_BTN4=마우스_4 BTN5|MS_BTN5=마우스_5 WH_U|MS_WHLU=휠_↑ WH_D|MS_WHLD=휠_↓ WH_L|MS_WHLL=휠_← WH_R|MS_WHLR=휠_→ ACL0|MS_ACL0=마우스_느리게 ACL1|MS_ACL1=마우스_보통 ACL2|MS_ACL2=마우스_빠르게
+TILD|TILDE=~ EXLM=! AT=@ HASH=# DLR|DOLLAR=$ PERC|PERCENT=% CIRC|CIRCUMFLEX=^ AMPR|AMPERSAND=& ASTR|ASTERISK=* LPRN|LEFT_PAREN=( RPRN|RIGHT_PAREN=) PLUS=+ LCBR|LEFT_CURLY_BRACE={ RCBR|RIGHT_CURLY_BRACE=} LABK|LT|LEFT_ANGLE_BRACKET=< RABK|GT|RIGHT_ANGLE_BRACKET=> COLN|COLON=: PIPE=| QUES|QUESTION=? DQUO|DQT|DOUBLE_QUOTE="
+LSPO|SC_LSPO=Shift/( RSPC|SC_RSPC=Shift/) SFTENT|SC_SENT=Shift/Enter GESC|GRAVE_ESC=Esc/\``);
+N.UNDS=N.UNDERSCORE='_';
+const T={QK_BOOT:'부트로더',RESET:'부트로더',QK_REBOOT:'재시작',QK_CLEAR_EEPROM:'초기화',EE_CLR:'초기화',U_EE_CLR:'키보드 초기화',QK_BAT:'배터리',MD_24G:'2.4G 연결',NK_TOGG:'N키 전환',MAGIC_TOGGLE_NKRO:'N키 전환',QK_GESC:'Esc/`',QK_GRAVE_ESCAPE:'Esc/`',FN_MO13:'Fn1 (3)',FN_MO23:'Fn2 (3)',CW_TOGG:'자동수정',GU_TOGG:'Win 잠금',GUI_TOG:'Win 잠금'};
+const L={TOG:'전환',TOGG:'전환',ON:'켜기',OFF:'끄기',MOD:'효과 다음',NEXT:'효과 다음',RMOD:'효과 이전',PREV:'효과 이전',HUI:'색 +',HUEU:'색 +',HUD:'색 -',HUED:'색 -',SAI:'채도 +',SATU:'채도 +',SAD:'채도 -',SATD:'채도 -',VAI:'밝게',VALU:'밝게',UP:'밝게',INC:'밝게',VAD:'어둡게',VALD:'어둡게',DOWN:'어둡게',DEC:'어둡게',SPI:'빠르게',SPDU:'빠르게',SPD:'느리게',SPDD:'느리게',STEP:'단계',BRTG:'숨쉬기'};
+const MOD={LCTL:'Ctrl',C:'Ctrl',RCTL:'RCtrl',LSFT:'Shift',S:'Shift',RSFT:'RShift',LALT:'Alt',A:'Alt',LOPT:'Alt',RALT:'RAlt',ROPT:'RAlt',ALGR:'RAlt',LGUI:'Win',G:'Win',LCMD:'Win',LWIN:'Win',RGUI:'RWin',RCMD:'RWin',RWIN:'RWin',LCA:'Ctrl+Alt',C_S:'Ctrl+Shift',RCS:'RCtrl+RShift',LSA:'Shift+Alt',RSA:'RShift+RAlt',SGUI:'Shift+Win',LSG:'Shift+Win',RSG:'RShift+RWin',LAG:'Alt+Win',LCG:'Ctrl+Win',RCG:'RCtrl+RWin',MEH:'Ctrl+Shift+Alt',HYPR:'Ctrl+Shift+Alt+Win',LCAG:'Ctrl+Alt+Win',LSAG:'Shift+Alt+Win'};
+MOD.C_S='Ctrl+Shift';MOD.LCS='Ctrl+Shift';
+const mods=s=>[...new Set(s.split('|').map(m=>MOD[m.trim().replace(/^MOD_/,'').replace(/_T$/,'')]||m.trim().replace(/^MOD_/,'')))].join('+');
+const LV={MO:'누를 때',TG:'켜고 끄기',TO:'전환',DF:'기본으로',PDF:'기본으로',TT:'누름/연타',OSL:'한 번만'};
+/* {t:글자, h:길게 누를 때, l:레이어, k:종류, d:설명} */
+function label(code,ctx={}){
+  const c=String(code??'').trim();let m;
+  const al=ctx.alias&&ctx.alias[c];
+  if(al)return {...label(c,{custom:ctx.custom}),t:al,named:1};
+  if(c===''||c==='KC_NO'||c==='XXXXXXX'||c==='0x0000')return{t:'',k:'no',d:'비어 있음'};
+  if(/^(KC_TRNS|KC_TRANSPARENT|_______|0x0001)$/.test(c))return{t:'▽',k:'tr',d:'아래 레이어 키 그대로'};
+  if(c[0]==='=')return{t:c.slice(1),k:'',d:c.slice(1)};
+  if(c[0]==='?')return{t:c.slice(1)+'?',k:'uk',d:c.slice(1)+'… 캡처에서 글자가 잘린 키'};
+  if(T[c])return{t:T[c],k:'sp',d:T[c]};
+  if(m=/^(MO|TG|TO|DF|PDF|TT|OSL)\((\d+)\)$/.exec(c))return{t:'L'+m[2],h:LV[m[1]],l:+m[2],k:'ly',d:'레이어 '+m[2]+' '+LV[m[1]]};
+  if(m=/^LT(?:(\d+))?\((?:(\d+)\s*,\s*)?(.+)\)$/.exec(c)){const n=+(m[1]??m[2]),b=label(m[3],ctx);return{t:b.t,h:'L'+n,l:n,k:'ly',d:'톡 누르면 '+b.t+', 길게 누르면 레이어 '+n}}
+  if(m=/^LM\((\d+)\s*,\s*(.+)\)$/.exec(c))return{t:'L'+m[1],h:mods(m[2]),l:+m[1],k:'ly',d:'레이어 '+m[1]+' + '+mods(m[2])};
+  if(m=/^MT\(([^,]+),\s*(.+)\)$/.exec(c)){const b=label(m[2],ctx),o=mods(m[1]);return{t:b.t,h:o,k:'sp',d:'톡 누르면 '+b.t+', 길게 누르면 '+o}}
+  if(m=/^OSM\((.+)\)$/.exec(c))return{t:mods(m[1]),h:'한 번만',k:'sp',d:mods(m[1])+' 한 번만'};
+  if(m=/^(\w+)_T\((.+)\)$/.exec(c)){const b=label(m[2],ctx),o=mods(m[1]);return{t:b.t,h:o,k:'sp',d:'톡 누르면 '+b.t+', 길게 누르면 '+o}}
+  if((m=/^(\w+)\((.+)\)$/.exec(c))&&MOD[m[1]]){let o=[MOD[m[1]]],r=m[2],n;while((n=/^(\w+)\((.+)\)$/.exec(r))&&MOD[n[1]]){o.push(MOD[n[1]]);r=n[2]}
+    const b=label(r,ctx).t,t=[...new Set(o.join('+').split('+'))].join('+')+(b?'+'+b:'');return{t,k:'sp',d:t}}
+  if(m=/^(?:MACRO\(?|QK_MACRO_|MC_|M)(\d+)\)?$/.exec(c)){const x=ctx.macros&&ctx.macros[+m[1]];return{t:'매크로 '+(+m[1]),k:'sp',d:'매크로 '+(+m[1])+(x?': '+macro(x):'')}}
+  if(m=/^(?:CUSTOM|USER|QK_KB_|QK_USER_)\(?(\d+)\)?$/.exec(c)){const x=ctx.custom&&ctx.custom[+m[1]];return x?{t:x[0].replace(/\\n|\n/g,' '),k:'sp',d:x[1]}:{t:'전용 '+(+m[1]),k:'sp',d:'키보드 전용 키 '+(+m[1])}}
+  if(m=/^(?:RGB|UG|RM|BL|LM|QK_BACKLIGHT|QK_UNDERGLOW)_(\w+)$/.exec(c)){const x=L[m[1]]||m[1].replace(/_/g,' ');return{t:'조명 '+x,k:'sp',d:'조명 '+x}}
+  const s=c.replace(/^(KC|QK)_/,'');
+  if(m=/^(?:P|KP_)(\d)$/.exec(s))return{t:'Num '+m[1],k:'',d:'숫자패드 '+m[1]};
+  if(m=/^(?:PROGRAMMABLE_BUTTON_|PB_)(\d+)$/.exec(s))return{t:'버튼 '+m[1],k:'sp',d:c};
+  if(N[s])return{t:N[s],k:'',d:N[s]};
+  return{t:s.replace(/_/g,' '),k:'',d:s.replace(/_/g,' ')};
+}
+const macro=x=>typeof x==='string'?x:JSON.stringify(x);
+
+/* 저장소: 계정 저장이 되면 그쪽, 아니면 이 기기 */
+let S={boards:{},versions:{}},db=null,ready=false,mode='';
+const LS='keymap-box-v1';
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+let U=lsGet('keymap-box-ui',{});U={b:null,v:{},big:true,...U};
+const saveUI=()=>lsSet('keymap-box-ui',U);
+async function save(col,id,val){
+  if(db){try{val?await db.doc(col+'/'+id).set(val):await db.doc(col+'/'+id).delete()}catch(e){say('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');throw e}}
+  val?S[col][id]=val:delete S[col][id];
+  if(!db&&!lsSet(LS,S)){say('이 브라우저에 저장할 수 없어요. 창을 닫으면 사라져요.')}
+}
+function say(t){$('note').textContent=t}
+async function boot(){
+  const rt=window.claude;
+  if(rt&&rt.use){
+    const t=setTimeout(()=>say('불러오는 데 시간이 걸리고 있어요. 조금만 기다려 주세요.'),10000);
+    try{db=await rt.use('db')}catch{}
+    clearTimeout(t);
+    rt.use('downloads').then(d=>{if(d){dl=d;$('bak').hidden=false;$('down').hidden=!!cur?.ver.manual}}).catch(()=>{});
+  }else{dl={save:({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};$('bak').hidden=false}
+  if(db){
+    const got={};
+    for(const c of['boards','versions'])db.collection(c).onSnapshot(q=>{
+      const o={};q.docs.forEach(d=>o[d.id]=d.data());
+      const same=got[c]&&JSON.stringify(o)===JSON.stringify(S[c]);S[c]=o;got[c]=1;
+      if(got.boards&&got.versions){if(!ready){ready=true;say('')}if(!same)later()}
+    },()=>say('저장된 키맵을 불러오지 못했어요. 페이지를 다시 열어 주세요.'));
+  }else{S=lsGet(LS,S);ready=true;say('이 기기의 브라우저에만 저장돼요.');draw()}
+}
+let dl=null,wait=false;
+function later(){if($('layers').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')wait=true;else draw()}
+$('layers').addEventListener('focusout',()=>setTimeout(()=>{if(wait){wait=false;later()}},0));
+
+/* 배열 정보 */
+const shard={},defs={};
+async function getDef(id){
+  if(id in defs)return defs[id];
+  const n=id%48;shard[n]??=fetch('layouts/'+n+'.json').then(r=>{if(!r.ok)throw 0;return r.json()});
+  try{return defs[id]=(await shard[n]).find(d=>d.id===id)||null}catch{delete shard[n];return null}
+}
+const unpack=d=>({rows:d.rows,cols:d.cols,labels:d.labels?JSON.parse(d.labels):[],custom:d.custom?JSON.parse(d.custom):[],keys:JSON.parse(d.keys).map(k=>DEFK.map((v,i)=>k[i]??v))});
+function guess(layer){
+  const n=layer.length,at=k=>layer.indexOf('KC_'+k),q=at('Q'),a=at('A'),z=at('Z');let best=null,bs=1e9;
+  for(let c=4;c<=30;c++)if(n%c===0&&n/c<=14){let s=Math.abs(n/c-(n>60?5.5:4))*.3;if(q>=0&&a>=0)s+=Math.min(Math.abs(a-q-c),9);if(z>=0&&a>=0)s+=Math.min(Math.abs(z-a-c),9);if(s<bs){bs=s;best=c}}
+  const c=best||Math.ceil(Math.sqrt(n));return{rows:Math.ceil(n/c),cols:c,labels:[],custom:[],guess:1,keys:layer.map((_,i)=>[Math.floor(i/c),i%c,i%c,Math.floor(i/c),1,1,-1,0,-1,0,0,0])};
+}
+/* 고른 배열 옵션만 남기고 자리를 맞춘다 */
+function place(def,opts){
+  const box=ks=>[Math.min(...ks.map(k=>k[2])),Math.min(...ks.map(k=>k[3]))],out=[];
+  const g={};for(const k of def.keys){if(k[6]<0){out.push(k);continue}((g[k[6]]??={})[k[7]]??=[]).push(k)}
+  for(const o in g){const c=(opts&&opts[o])||0,ks=g[o][c]||[];if(!ks.length)continue;const b=box(ks),z=g[o][0]?box(g[o][0]):b;
+    for(const k of ks){const n=[...k];n[2]+=z[0]-b[0];n[3]+=z[1]-b[1];out.push(n)}}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const k of out){const a=k[9]*Math.PI/180;for(const[px,py]of[[k[2],k[3]],[k[2]+k[4],k[3]],[k[2],k[3]+k[5]],[k[2]+k[4],k[3]+k[5]]]){
+    const dx=px-k[10],dy=py-k[11],X=k[9]?k[10]+dx*Math.cos(a)-dy*Math.sin(a):px,Y=k[9]?k[11]+dx*Math.sin(a)+dy*Math.cos(a):py;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}}
+  return{keys:out,x0,y0,w:x1-x0,h:y1-y0};
+}
+
+/* 예시 */
+const row=s=>s.split(' ').map(k=>k==='.'?'KC_TRNS':k==='-'?'KC_NO':/[(]|^RGB|^0x/.test(k)?k:'KC_'+k);
+const exL=[
+'ESC - F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 MUTE GRV 1 2 3 4 5 6 7 8 9 0 MINS EQL BSPC PGUP TAB Q W E R T Y U I O P LBRC RBRC BSLS PGDN CAPS A S D F G H J K L SCLN QUOT UP ENT HOME LSFT - Z X C V B N M COMM DOT SLSH DOWN RSFT DEL LCTL LGUI LALT - - - SPC - - - LANG1 MO(1) MO(2) LEFT RGHT',
+'GRV - BRID BRIU MCTL LPAD RGB_VAD RGB_VAI MPRV MPLY MNXT MUTE VOLD VOLU PSCR . LCTL(KC_1) LCTL(KC_2) LCTL(KC_3) . . . . . . . . . DEL HOME . . . UP . LCTL(KC_R) . HOME UP END . . . . END . LEFT LEFT DOWN RGHT . . LEFT DOWN RGHT . . PGUP . . . - LCTL(KC_Z) LCTL(KC_X) LCTL(KC_C) LCTL(KC_V) . . . . . . PGDN . RGB_TOG . . . - - - LSFT(KC_SPC) - - - . . . HOME END',
+'. - . . . . . . . . . . . . . . . . . . . . P7 P8 P9 PSLS . . . . . BTN1 MS_U BTN2 WH_U . . P4 P5 P6 PAST . . . . . MS_L MS_D MS_R WH_D . . P1 P2 P3 PMNS . . PENT . . - . . . . . P0 PDOT PENT PPLS . . . . . . . - - - . - - - . . . . .'].map(row);
+const EX={board:{name:'예시 키보드',vp:875823361,alias:{},opts:{}},ver:{name:'예시',date:'',memo:'',names:['기본','편집 단축키','숫자패드·마우스'],raw:JSON.stringify({layers:exL,encoders:[[['KC_VOLD','KC_VOLU'],['RGB_VAD','RGB_VAI'],['KC_WH_U','KC_WH_D']]],macros:[]})}};
+
+/* 그리기 */
+let cur=null,only=-1,run=0;
+const vers=b=>Object.entries(S.versions).filter(([,v])=>v.board===b).sort((a,z)=>(z[1].date+z[1].at).localeCompare(a[1].date+a[1].at));
+const vname=v=>v.date+(v.name?' · '+v.name:'');
+async function draw(){
+  const me=++run,ids=Object.keys(S.boards).sort((a,b)=>S.boards[a].name.localeCompare(S.boards[b].name,'ko'));
+  const ex=!ids.length;
+  if(!ex&&!S.boards[U.b])U.b=ids[0];
+  $('empty').hidden=!ex||!ready;$('tools').hidden=ex;$('boards').hidden=ex;
+  $('boards').innerHTML=ids.map(i=>`<button data-b="${esc(i)}" aria-pressed="${i===U.b}">${esc(S.boards[i].name)}</button>`).join('');
+  if(ex&&!ready)return;
+  let board=ex?EX.board:S.boards[U.b],vid=null,ver,cmp=null;
+  if(ex)ver=EX.ver;else{
+    const vs=vers(U.b);
+    if(!vs.length){$('layers').innerHTML='';$('ver').innerHTML='';$('chips').innerHTML='';$('memo').hidden=true;$('blank').textContent='이 키보드에는 저장된 세팅이 없어요. VIA 파일을 추가해 주세요.';$('warn').hidden=true;cur=null;return}
+    vid=vs.some(v=>v[0]===U.v[U.b])?U.v[U.b]:vs[0][0];ver=S.versions[vid];
+    $('ver').innerHTML=vs.map(([i,v],n)=>`<option value="${esc(i)}"${i===vid?' selected':''}>${esc(vname(v))}${n?'':' (최신)'}</option>`).join('');
+    if(U.c===vid||!S.versions[U.c]||S.versions[U.c].board!==U.b)U.c='';
+    $('cmp').innerHTML='<option value="">비교 안 함</option>'+vs.filter(v=>v[0]!==vid&&JSON.parse(v[1].raw).layers[0].length===JSON.parse(ver.raw).layers[0].length).map(([i,v])=>`<option value="${esc(i)}"${i===U.c?' selected':''}>${esc(vname(v))}</option>`).join('');
+    $('cmp').disabled=$('cmp').options.length<2;if($('cmp').value!==U.c)U.c='';if(U.c)cmp=JSON.parse(S.versions[U.c].raw);
+    $('down').hidden=!dl||!!ver.manual;
+    $('memo').hidden=!ver.memo;$('memo').textContent=ver.memo||'';
+  }
+  const raw=JSON.parse(ver.raw);
+  let d=ver.def||board.def||await getDef(board.vp);if(me!==run)return;
+  let def=d?unpack(d):null;
+  if(def&&def.rows*def.cols!==raw.layers[0].length)def=null;
+  if(!def)def=guess(raw.layers[0]);
+  cur={board,ver,vid,raw,cmp,def,geo:place(def,board.opts),ex};
+  $('warn').hidden=!def.guess;$('warnT').textContent='이 기종의 배열 정보를 찾지 못해서 키를 바둑판 모양으로 놓았어요. 제조사가 주는 VIA용 JSON(배열 정의)을 넣으면 실제 모양으로 보여요.';
+  paint();
+}
+const ctx=()=>({alias:cur.board.alias,custom:cur.def.custom,macros:cur.raw.macros});
+const isBlank=l=>l.every(c=>['no','tr'].includes(label(c).k));
+function paint(){
+  const{raw,geo,def,ver,cmp}=cur,cx=ctx(),q=$('q').value.trim().toLowerCase().replace(/\s/g,'');
+  const blank=raw.layers.map((l,i)=>i>0&&isBlank(l)&&!(ver.names||[])[i]);
+  if(only>=raw.layers.length||blank[only])only=-1;
+  $('chips').innerHTML=`<button data-l="-1" aria-pressed="${only<0}">전체 레이어</button>`+raw.layers.map((_,i)=>blank[i]?'':`<button data-l="${i}" aria-pressed="${only===i}"${only===i?'':` style="background:${col(i)}"`}>${i}${(ver.names||[])[i]?' '+esc(ver.names[i]):''}</button>`).join('');
+  let hits=0;
+  const html=raw.layers.map((l,i)=>{
+    if(blank[i]||(only>=0&&only!==i))return'';
+    const chg=[];
+    const keys=geo.keys.map(k=>{
+      const ix=k[0]*def.cols+k[1],has=k[0]>=0,code=has?l[ix]:'KC_NO',b=label(code,cx);
+      let t=b.t,cls=b.k;
+      if(b.k==='tr'&&i>0){const u=label(raw.layers[0][ix],cx);t=u.t}
+      const old=cmp&&has?(cmp.layers[i]||[])[ix]:undefined;
+      const ch=cmp&&has&&old!==code;
+      const nm=v=>v.k==='tr'?'그대로':(v.t+(v.h?' ('+v.h+')':''))||'비움';if(ch)chg.push([i?label(raw.layers[0][ix],cx).t||(k[0]+','+k[1]):'',old===undefined?'없음':nm(label(old,cx)),nm(b)]);
+      const hit=q&&b.k!=='tr'&&b.k!=='no'&&(b.t+' '+b.d+' '+code).toLowerCase().replace(/\s/g,'').includes(q);if(hit)hits++;
+      if(!has&&k[8]>=0)t='노브';
+      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.5*k[4]/word,t.length>9&&k[4]<2?.2:1);
+      return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d)}" aria-label="${esc(b.d)}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small>${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
+    const enc=(raw.encoders||[]).map((e,n)=>Array.isArray(e)&&e[i]?`노브${raw.encoders.length>1?' '+(n+1):''}: 왼쪽 ${label(e[i][0],cx).k==='tr'?'그대로':label(e[i][0],cx).t||'비움'}, 오른쪽 ${label(e[i][1],cx).k==='tr'?'그대로':label(e[i][1],cx).t||'비움'}`:'').filter(Boolean);
+    const u=l.filter(c=>!['no','tr'].includes(label(c).k)).length;
+    return`<section class="win" style="--c:${col(i)}"><div class="top"><b>레이어 ${i}</b><input id="ln${i}" data-name="${i}" aria-label="레이어 ${i} 이름" value="${esc((ver.names||[])[i]||'')}" placeholder="이름 붙이기"${cur.ex?' readonly':''} maxlength="30"><span>${cmp?chg.length+'개 바뀜':'키 '+u+'개'}</span></div><div class="pan${q?' dim':''}"><div class="kb" style="--bw:${geo.w};--bh:${geo.h}">${keys}</div></div>${enc.length||chg.length?`<div class="more">${enc.map(e=>`<p>${esc(e)}</p>`).join('')}${chg.length?`<details><summary>바뀐 키 ${chg.length}개 목록</summary><ul class="chg">${chg.map(c=>`<li>${c[0]?`<b>${esc(c[0])}</b> 자리: `:''}<s>${esc(c[1])}</s> → ${esc(c[2])}</li>`).join('')}</ul></details>`:''}</div>`:''}</section>`}).join('');
+  const mac=(raw.macros||[]).map((m,i)=>[i,macro(m)]).filter(m=>m[1]&&m[1]!=='""');
+  const xs=document.querySelector('.pan')?.scrollLeft||0;
+  $('layers').innerHTML=html+(mac.length&&only<0?`<section class="win" style="--c:var(--beige)"><div class="top"><b style="padding-block:8px">매크로</b></div><div class="macs">${mac.map(m=>`<div><b>${m[0]}</b> <code>${esc(m[1])}</code></div>`).join('')}</div></section>`:'');
+  const bl=blank.flatMap((b,i)=>b?[i]:[]);
+  $('blank').textContent=(q?`'${$('q').value.trim()}' 키 ${hits}개를 찾았어요. `:'')+(bl.length?`빈 레이어 ${bl.join(', ')}은 숨겼어요.`:'');
+  $('zoom').textContent=U.big?'한눈에 보기':'크게 보기';
+  size();document.querySelectorAll('.pan').forEach(p=>p.scrollLeft=xs);
+}
+function size(){if(!cur)return;const w=$('layers').clientWidth-31,fit=w/cur.geo.w;$('layers').style.setProperty('--u',Math.min(66,U.big?Math.max(fit,46):fit)+'px')}
+const ro=new ResizeObserver(size);ro.observe($('layers'));
+let lock=0;
+$('layers').addEventListener('scroll',e=>{if(!e.target.classList?.contains('pan')||lock)return;lock=1;const x=e.target.scrollLeft;document.querySelectorAll('.pan').forEach(p=>{if(p!==e.target)p.scrollLeft=x});requestAnimationFrame(()=>requestAnimationFrame(()=>lock=0))},true);
+
+/* 대화상자 */
+let act={};
+function ask(title,body,btns){
+  $('dT').textContent=title;$('dB').innerHTML=body;$('dErr').textContent='';act={};
+  $('dA').innerHTML=btns.map(([t,c,f],i)=>{act[i]=f;return`<button type="${c==='go'?'submit':'button'}" data-a="${i}" class="${c}">${esc(t)}</button>`}).join('');
+  if(!$('dlg').open)$('dlg').showModal();
+}
+const close=()=>$('dlg').close();
+$('form').addEventListener('submit',e=>{e.preventDefault();const b=e.submitter||$('dA').querySelector('.go');if(b)go(b)});
+$('dA').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.type==='button')go(b)});
+let busy=false;
+async function go(b){if(busy)return;const f=act[b.dataset.a];if(!f)return close();busy=true;try{await f()}catch(e){$('dErr').textContent='저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}busy=false}
+const F=(l,id,v='',x='')=>`<label>${l}<input class="field" id="${id}" value="${esc(v)}" ${x}></label>`;
+
+/* 파일 추가 */
+let queue=[];
+$('dlg').addEventListener('cancel',()=>queue=[]);
+$('add').onclick=()=>{if(!ready)return say('저장된 키맵을 먼저 불러오고 있어요. 잠시만요.');$('file').click()};
+$('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';await take(fs)};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();if(ready&&e.dataTransfer.files.length)take([...e.dataTransfer.files])});
+async function take(files){
+  const bad=[];
+  for(const f of files){try{const j=JSON.parse(await f.text());if(j&&j.type==='keymap-box'){queue.push({bak:j});continue}
+    if(!Array.isArray(j.layers)||!Array.isArray(j.layers[0])||!j.layers.every(l=>Array.isArray(l)&&l.length===j.layers[0].length)){bad.push(f.name+(j.layouts?' (배열 정의 파일)':''));continue}
+    queue.push({f,j})}catch{bad.push(f.name)}}
+  const baks=queue.filter(q=>q.bak);queue=queue.filter(q=>!q.bak);
+  if(baks.length){restore(baks[0].bak);if(bad.length)say('읽지 못한 파일: '+bad.join(', '));return}
+  if(bad.length)say('VIA의 Save로 저장한 키맵 파일이 아니에요: '+bad.join(', '));else if(db)say('');
+  if(!$('dlg').open)next();
+}
+function restore(j){
+  const ok=i=>/^[a-z0-9]{8,40}$/.test(i),bs=Object.entries(j.boards||{}).filter(([i,b])=>ok(i)&&b&&typeof b.name==='string'),
+  vs=Object.entries(j.versions||{}).filter(([i,v])=>{try{return ok(i)&&bs.some(b=>b[0]===v.board)&&typeof v.date==='string'&&Array.isArray(JSON.parse(v.raw).layers[0])}catch{return false}});
+  if(!bs.length)return say('백업 파일에 불러올 키맵이 없어요.');
+  const over=[...bs.filter(b=>S.boards[b[0]]),...vs.filter(v=>S.versions[v[0]])].length;
+  ask('백업을 불러올까요?',`<p>키보드 ${bs.length}개와 세팅 ${vs.length}개를 불러와요.</p>${over?'<p>이미 있는 항목은 백업 파일의 이름과 메모로 바뀌어요.</p>':''}`,[['취소','',next],['불러오기','go',async()=>{
+    for(const[i,b]of bs)await save('boards',i,b);for(const[i,v]of vs)await save('versions',i,{...v,at:v.at||''});
+    U.b=bs[0][0];U.c='';only=-1;saveUI();draw();await next()}]]);
+}
+async function next(){
+  const it=queue.shift();if(!it)return close();
+  const{f,j}=it,vp=Number(j.vendorProductId)||0,same=Object.keys(S.boards).filter(i=>S.boards[i].vp===vp),d=await getDef(vp);
+  const raw=JSON.stringify({name:j.name,vendorProductId:j.vendorProductId,macros:j.macros||[],layers:j.layers,encoders:j.encoders||[]});
+  const dup=Object.values(S.versions).find(v=>v.raw===raw&&S.boards[v.board]);
+  const all=Object.keys(S.boards).sort((a,b)=>same.includes(b)-same.includes(a));
+  const nm=String(j.name||d?.name||f.name.replace(/\.json$/i,''));
+  ask('세팅 저장하기',`<p>${esc(f.name)}${queue.length?` (남은 파일 ${queue.length}개)`:''}</p>${dup?`<p><b>'${esc(S.boards[dup.board].name)}'의 ${esc(vname(dup))}과 똑같은 세팅이에요.</b></p>`:''}
+  <label>키보드<select id="iB">${all.map(i=>`<option value="${esc(i)}"${i===same[0]?' selected':''}>${esc(S.boards[i].name)}</option>`).join('')}<option value=""${same.length?'':' selected'}>새 키보드로 추가</option></select></label>
+  <div id="iNw">${F('키보드 이름','iN',nm,'maxlength="40"')}</div>${F('버전 이름 (선택)','iV','','maxlength="40" placeholder="예: 영상 편집용"')}${F('날짜','iD',today(f.lastModified?new Date(f.lastModified):new Date()),'type="date"')}
+  <label>메모 (선택)<textarea class="field" id="iM" rows="2" maxlength="500"></textarea></label>`,
+  [['건너뛰기','',next],['저장','go',async()=>{
+    let b=$('iB').value;if(!b){b=uid();await save('boards',b,{name:$('iN').value.trim()||nm,vp,alias:{},opts:{}})}
+    else if(!S.boards[b].vp&&vp)await save('boards',b,{...S.boards[b],vp});
+    const v=uid();
+    await save('versions',v,{board:b,name:$('iV').value.trim(),date:$('iD').value||today(),memo:$('iM').value.trim(),names:[],raw,at:new Date().toISOString()});
+    U.b=b;U.v[b]=v;U.c='';only=-1;saveUI();draw();await next()}]]);
+  const t=()=>$('iNw').hidden=!!$('iB').value;$('iB').onchange=t;t();
+}
+
+/* 조작 */
+$('boards').onclick=e=>{const b=e.target.closest('button');if(b){U.b=b.dataset.b;U.c='';only=-1;saveUI();draw()}};
+$('ver').onchange=e=>{U.v[U.b]=e.target.value;saveUI();draw()};
+$('cmp').onchange=e=>{U.c=e.target.value;saveUI();draw()};
+$('q').oninput=()=>cur&&paint();
+$('zoom').onclick=()=>{U.big=!U.big;saveUI();if(cur)paint()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b&&cur){only=+b.dataset.l;paint()}};
+$('layers').addEventListener('change',async e=>{const n=e.target.dataset.name;if(n==null||!cur||cur.ex)return;
+  const id=cur.vid,v=S.versions[id];if(!v)return;const names=Array.from({length:cur.raw.layers.length},(_,i)=>(v.names||[])[i]||'');names[n]=e.target.value.trim();
+  try{await save('versions',id,{...v,names});later()}catch{}});
+$('layers').addEventListener('click',e=>{const k=e.target.closest('.k');if(!k||!cur)return;
+  const c=k.dataset.c,b=label(c,{custom:cur.def.custom,macros:cur.raw.macros}),al=(cur.board.alias||{})[c]||'',plain=b.k==='no'||b.k==='tr'||cur.ex;
+  const man=cur.ver.manual,ix=+k.dataset.i,ln=+k.dataset.n;
+  if(man)return ask('레이어 '+ln+' 키 고치기',`<p>${esc(b.d)}</p>${F('이 키에 표시할 글자','kE',c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t,'maxlength="24" placeholder="예: Ctrl+Alt+Del"')}`,[['닫기','',null],['저장','go',async()=>{
+    const id=cur.vid,v=S.versions[id],j=JSON.parse(v.raw),t=$('kE').value.trim();if(t!==b.t)j.layers[ln][ix]=t?'='+t:'KC_NO';await save('versions',id,{...v,raw:JSON.stringify(j)});close();draw()}]]);
+  const col=cur.raw.layers.map((l,i)=>[i,label(l[k.dataset.i],ctx())]).filter(x=>x[1].k!=='no'&&x[1].k!=='tr');
+  ask(al||b.t.replace('▽','')||(b.k==='tr'?'아래 레이어 그대로':'빈 키'),`<p>${esc(b.d)}</p><p>이 자리의 키: ${col.map(x=>`<b>레이어 ${x[0]}</b> ${esc(x[1].t)}`).join(' / ')||'없음'}</p><p><code>${esc(c)}</code></p>${plain?'':F('이 키를 부를 이름 (선택)','kA',al,'maxlength="16" placeholder="예: 화면 캡처"')}`,
+  plain?[['닫기','',null]]:[['닫기','',null],['이름 저장','go',async()=>{const o={...S.boards[U.b]},a={...o.alias},v=$('kA').value.trim();v?a[c]=v:delete a[c];await save('boards',U.b,{...o,alias:a});close();draw()}]]);
+});
+$('editV').onclick=()=>{if(!cur||cur.ex)return;const id=cur.vid,v=S.versions[id];
+  ask('버전 수정',F('버전 이름','eN',v.name,'maxlength="40"')+F('날짜','eD',v.date,'type="date"')+`<label>메모<textarea class="field" id="eM" rows="3" maxlength="500">${esc(v.memo)}</textarea></label>`,
+  [['버전 삭제','bad',()=>ask('이 버전을 삭제할까요?',`<p>${esc(vname(v))} 세팅이 지워지고 되돌릴 수 없어요.</p>`,[['취소','',null],['삭제','bad',async()=>{await save('versions',id,null);close();draw()}]])],['취소','',null],['저장','go',async()=>{await save('versions',id,{...S.versions[id],name:$('eN').value.trim(),date:$('eD').value||v.date,memo:$('eM').value.trim()});close();draw()}]])};
+$('editB').onclick=()=>{const id=U.b,b=S.boards[id];if(!b)return;const lb=cur?cur.def.labels:[];
+  ask('키보드 수정',F('키보드 이름','bN',b.name,'maxlength="40"')+(lb.length?'<p>실제 키보드와 모양이 다르면 배열을 바꿔 주세요.</p>':'')+lb.map((l,i)=>{const a=Array.isArray(l)?l:[l,'아니요','예'],s=(b.opts||{})[i]||0;return`<label>${esc(a[0])}<select id="bO${i}">${a.slice(1).map((o,n)=>`<option value="${n}"${n===s?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}).join(''),
+  [['키보드 삭제','bad',()=>ask('이 키보드를 삭제할까요?',`<p>${esc(b.name)}와 저장된 버전 ${vers(id).length}개가 모두 지워지고 되돌릴 수 없어요.</p>`,[['취소','',null],['삭제','bad',async()=>{for(const[v]of vers(id))await save('versions',v,null);await save('boards',id,null);close();draw()}]])],['취소','',null],['저장','go',async()=>{const o={};lb.forEach((_,i)=>o[i]=+$('bO'+i).value);await save('boards',id,{...S.boards[id],name:$('bN').value.trim()||b.name,opts:lb.length?o:b.opts||{}});close();draw()}]])};
+$('down').onclick=async()=>{if(!cur||cur.ex)return;try{await dl.save({filename:(cur.board.name+'_'+cur.ver.date+(cur.ver.name?'_'+cur.ver.name:'')).replace(/[^\p{L}\p{N}_. -]/gu,'')+'.json',data:JSON.stringify(cur.raw,null,2)})}catch{say('파일을 내려받지 않았어요.')}};
+$('bak').onclick=async()=>{try{await dl.save({filename:'키맵보관함_백업_'+today()+'.json',data:JSON.stringify({type:'keymap-box',boards:S.boards,versions:S.versions})})}catch{say('백업 파일을 내려받지 않았어요.')}};
+$('defBtn').onclick=()=>$('defFile').click();
+$('defFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;
+  try{const d=parseDef(JSON.parse(await f.text()));if(d.keys==='[]')throw 0;if(d.rows*d.cols!==cur.raw.layers[0].length)return say('이 키맵과 키 개수가 맞지 않는 배열 정의예요. 다른 기종인지 확인해 주세요.');await save('boards',U.b,{...S.boards[U.b],def:d});say('');draw()}catch{say('배열 정의 파일을 읽지 못했어요.')}};
+boot();
+/* PWA */
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let ins=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ins=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>$('inst').hidden=true);
+$('inst').onclick=async()=>{if(!ins)return;ins.prompt();await ins.userChoice;ins=null;$('inst').hidden=true};
+if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)$('ios').hidden=false;
+navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+</body>
+</html>
