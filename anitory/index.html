@@ -66,7 +66,7 @@ async function open(key) {
   window.__A = n => url[n];
   const st = document.createElement('style'); st.textContent = text['style.css'].replace(/url\((img\/[^)]+)\)/g, (m, n) => `url(${url[n]})`);
   $('lockcss').remove(); document.head.append(st); document.body.innerHTML = text['body.html'];
-  for (const n of ['songs.js', 'app.js']) { const s = document.createElement('script'); s.textContent = text[n]; document.body.append(s); }
+  for (const n of ['songs.js', 'voice.js', 'sing.js', 'app.js']) { const s = document.createElement('script'); s.textContent = text[n]; document.body.append(s); }
 }
 const form = t => { $('bar').hidden = true; $('f').hidden = false; say(t || ''); $('go').disabled = false; };
 $('code').addEventListener('input', e => { const i = e.target; if (i.selectionStart === i.value.length && !(e.inputType || '').startsWith('delete') && !e.isComposing) i.value = norm(i.value).slice(0, 12).replace(/(.{4})(?=.)/g, '$1-'); });

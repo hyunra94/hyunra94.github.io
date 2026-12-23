@@ -4,4 +4,5 @@
 
 - 전자책 내용은 AES-256-GCM으로 암호화되어 있습니다.
 - 이 저장소에는 원본과 입장 코드를 올리지 않습니다.
-- 악기 소리: VSCO 2 Community Edition (CC0)
+- 악기 소리: VSCO 2 Community Edition (CC0), MusyngKite 바이올린 (CC BY-SA 3.0)
+- 목소리: Supertonic 음성 합성
