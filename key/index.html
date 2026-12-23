@@ -26,7 +26,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 DuckRound,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em;overflow-x:clip}
-.wrap{max-width:1180px;margin:auto;padding-inline:16px}
+.wrap{max-width:1560px;margin:auto;padding-inline:16px}
 button,select,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button,select,.field{min-height:44px;border:1.5px solid var(--line);background:var(--paper);border-radius:14px;padding:6px 15px}
 button{cursor:pointer;font-weight:700}
@@ -69,6 +69,7 @@ header{background:#ffe9a6;padding:14px 12px 0;overflow:hidden;border-bottom:2px 
 #bar{display:grid;gap:10px;grid-template-columns:1fr 1fr 1.3fr;align-items:end;padding-bottom:12px}
 #bar label{font-size:14px;color:var(--soft);display:grid;gap:3px}
 #bar select,#bar input{color:var(--ink);font-size:16px;width:100%;background:#fff;padding-inline:10px}
+#layers{display:grid;gap:18px;align-items:start;margin-bottom:20px}#layers .win{margin:0}.mc{grid-column:1/-1}.side .top{gap:4px;padding-inline:14px}.side .top input{padding:0 4px}
 @media(max-width:600px){#bar{grid-template-columns:1fr 1fr}#bar label:last-child{grid-column:1/-1}}
 #memo{margin:0 0 10px;white-space:pre-wrap;font-size:15px;background:var(--pale);border-radius:14px;padding:9px 13px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -358,20 +359,26 @@ function paint(){
       if(!has&&k[8]>=0)t='노브';
       if(t==='Backspace'&&(k[4]||1)<1.5)t='Bksp';
       if(!cls&&b.k==='')cls=/^(Esc|Enter)$/.test(t)?'ac':/^[←→↑↓]$/.test(t)?'ar':t.length>1?'md':'';
-      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.5*k[4]/word,t.length>9&&k[4]<2?.2:1);
+      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.28*k[4]/word,t.split(' ').length>2&&k[4]<2?.19:1,t.length>9&&k[4]<2?.2:1);
       return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d)}" aria-label="${esc(b.d)}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small>${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
     const enc=(raw.encoders||[]).map((e,n)=>Array.isArray(e)&&e[i]?`노브${raw.encoders.length>1?' '+(n+1):''}: 왼쪽 ${label(e[i][0],cx).k==='tr'?'그대로':label(e[i][0],cx).t||'비움'}, 오른쪽 ${label(e[i][1],cx).k==='tr'?'그대로':label(e[i][1],cx).t||'비움'}`:'').filter(Boolean);
     const u=l.filter(c=>!['no','tr'].includes(label(c).k)).length;
     return`<section class="win" style="--c:${col(i)}"><div class="top"><b>레이어 ${i}</b><input id="ln${i}" data-name="${i}" aria-label="레이어 ${i} 이름" value="${esc((ver.names||[])[i]||'')}" placeholder="이름 붙이기"${cur.ex?' readonly':''} maxlength="30"><span>${cmp?chg.length+'개 바뀜':'키 '+u+'개'}</span></div><div class="pan${q?' dim':''}"><div class="kb" style="--bw:${geo.w};--bh:${geo.h}">${keys}</div></div>${enc.length||chg.length?`<div class="more">${enc.map(e=>`<p>${esc(e)}</p>`).join('')}${chg.length?`<details><summary>바뀐 키 ${chg.length}개 목록</summary><ul class="chg">${chg.map(c=>`<li>${c[0]?`<b>${esc(c[0])}</b> 자리: `:''}<s>${esc(c[1])}</s> → ${esc(c[2])}</li>`).join('')}</ul></details>`:''}</div>`:''}</section>`}).join('');
   const mac=(raw.macros||[]).map((m,i)=>[i,macro(m)]).filter(m=>m[1]&&m[1]!=='""');
   const xs=document.querySelector('.pan')?.scrollLeft||0;
-  $('layers').innerHTML=html+(mac.length&&only<0?`<section class="win" style="--c:#f6e7d2"><div class="top"><b style="padding-block:8px">매크로</b></div><div class="macs">${mac.map(m=>`<div><b>${m[0]}</b> <code>${esc(m[1])}</code></div>`).join('')}</div></section>`:'');
+  $('layers').innerHTML=html+(mac.length&&only<0?`<section class="win mc" style="--c:#f6e7d2"><div class="top"><b style="padding-block:8px">매크로</b></div><div class="macs">${mac.map(m=>`<div><b>${m[0]}</b> <code>${esc(m[1])}</code></div>`).join('')}</div></section>`:'');
   const bl=blank.flatMap((b,i)=>b?[i]:[]);
   $('blank').textContent=(q?`'${$('q').value.trim()}' 키 ${hits}개를 찾았어요. `:'')+(bl.length?`빈 레이어 ${bl.join(', ')}은 숨겼어요.`:'');
   $('zoom').textContent=U.big?'한눈에 보기':'크게 보기';
   size();document.querySelectorAll('.pan').forEach(p=>p.scrollLeft=xs);
 }
-function size(){if(!cur)return;const w=$('layers').clientWidth-58,fit=w/cur.geo.w;$('layers').style.setProperty('--u',Math.min(66,U.big?Math.max(fit,46):fit)+'px')}
+const GAP=18;
+/* 키 크기가 min px 아래로 줄지 않는 선에서 한 줄에 몇 개 들어가는지 */
+function cols(W,min,n){let c=Math.max(1,Math.min(n,Math.floor((W+GAP)/(cur.geo.w*min+58+GAP))));return c===3&&n===4?2:c}
+function size(){if(!cur)return;const L=$('layers'),W=L.clientWidth,n=L.querySelectorAll('.pan').length||1,c=cols(W,U.big?40:26,n),fit=((W-GAP*(c-1))/c-58)/cur.geo.w;
+  L.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;L.classList.toggle('side',c>1);
+  L.style.setProperty('--u',Math.min(66,c>1||!U.big?fit:Math.max(fit,46))+'px');
+  $('zoom').hidden=cols(W,40,n)===n&&(W-58)/cur.geo.w>=46}
 const ro=new ResizeObserver(size);ro.observe($('layers'));
 let lock=0;
 $('layers').addEventListener('scroll',e=>{if(!e.target.classList?.contains('pan')||lock)return;lock=1;const x=e.target.scrollLeft;document.querySelectorAll('.pan').forEach(p=>{if(p!==e.target)p.scrollLeft=x});requestAnimationFrame(()=>requestAnimationFrame(()=>lock=0))},true);
