@@ -1,0 +1,35 @@
+{
+ "id": "./",
+ "name": "벚꽃 피아노",
+ "short_name": "벚꽃 피아노",
+ "description": "음역 프리셋과 원터치 코드가 있는 폰 피아노",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#ffe4e1",
+ "theme_color": "#ffe4e1",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
