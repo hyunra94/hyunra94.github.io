@@ -40,21 +40,21 @@ button.bad{color:#b23a1e}
 <body>
 <style>
 header{background:#ffe9a6;padding:14px 12px 0;overflow:hidden;border-bottom:2px solid var(--edge)}
-#duck{display:block;width:204px;height:auto;margin:0 auto -13px;position:relative;z-index:1;transform-origin:50% 100%;animation:nap 4s ease-in-out infinite}
+#duck{display:block;width:196px;height:auto;margin:0 auto -20px;position:relative;z-index:1;transform-origin:50% 100%;animation:nap 4s ease-in-out infinite}
 @keyframes nap{50%{transform:scaleY(.965)}}
-#keys{display:flex;justify-content:center;gap:7px;margin-bottom:-9px}
-#keys>*{flex:none;height:84px;display:grid;place-items:end center;padding:0 0 25px;margin:0;border:2px solid var(--edge);border-radius:15px 15px 0 0;background:var(--paper);box-shadow:inset 0 -15px 0 #ecd9bf;font-weight:800;font-size:18px}
-#keys span{width:72px}
-#keys h1{width:min(400px,62vw);font-size:clamp(23px,5vw,32px);line-height:1.1;letter-spacing:-.03em;background:var(--yel);box-shadow:inset 0 -15px 0 #e8b02f}
-#keys .p{background:#ffd9c4;box-shadow:inset 0 -15px 0 #eeb193}
-@media(max-width:600px){#duck{width:166px;margin-bottom:-11px}#keys>*{height:74px}#keys span{width:58px;font-size:16px}}
+#keys{display:flex;justify-content:center;gap:6px;width:fit-content;max-width:100%;margin:0 auto 18px;padding:9px 9px 12px;border:2px solid var(--edge);border-radius:22px;background:#f3d9b4;box-shadow:inset 0 -6px 0 #d9b382,0 5px 0 #e3bd55}
+#keys>*{--t:#fffdf8;--s:#e6d1b3;flex:none;position:relative;height:80px;width:76px;margin:0;display:grid;place-items:center;padding-bottom:13px;border:2px solid var(--edge);border-radius:14px;background:linear-gradient(90deg,#0000001a,transparent 9px calc(100% - 9px),#0000001a),var(--s);font-weight:800;font-size:17px;isolation:isolate}
+#keys>*::before{content:"";position:absolute;z-index:-1;inset:4px 8px 16px;border-radius:11px;background:radial-gradient(ellipse at 50% 35%,#ffffff8c,transparent 72%),var(--t);box-shadow:inset 0 2px 0 #ffffffd9,inset 0 -3px 5px #7a59461f,0 2px 0 #7a594638}
+#keys h1{--t:#ffdc6e;--s:#e9b434;width:min(380px,56vw);font-size:clamp(22px,5vw,30px);line-height:1.1;letter-spacing:-.03em}
+#keys .p{--t:#ffd9c4;--s:#e9ab8b}
+@media(max-width:600px){#duck{width:160px;margin-bottom:-17px}#keys>*{height:72px}#keys span{width:64px;font-size:14px}}
 #top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:16px}
 #note{font-size:14px;color:var(--soft);margin:0;flex:1 1 240px}
 #boards{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px}
 #boards button{flex:none;border-radius:99px}
 #boards button[aria-pressed=true],#chips button[aria-pressed=true]{background:var(--yel);border:2px solid var(--edge);font-weight:800}
 </style>
-<header><img id="duck" src="duck.webp" width="480" height="301" alt="엎드려 쉬는 솜털 오리"><div id="keys"><span aria-hidden="true" class="p">Esc</span><span aria-hidden="true">꽥</span><h1>키맵 보관함</h1><span aria-hidden="true">꽥</span><span aria-hidden="true" class="p">Enter</span></div></header>
+<header><img id="duck" src="duck.webp" width="480" height="301" alt="엎드려 쉬는 솜털 오리"><div id="keys"><span aria-hidden="true" class="p">Esc</span><h1>키맵 보관함</h1><span aria-hidden="true" class="p">Enter</span></div></header>
 <input type="file" id="file" multiple hidden>
 <input type="file" id="defFile" hidden>
 <main class="wrap">
