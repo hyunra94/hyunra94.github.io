@@ -71,7 +71,11 @@ header{background:#ffe9a6;padding:14px 12px 0;overflow:hidden;border-bottom:2px 
 #bar select,#bar input{color:var(--ink);font-size:16px;width:100%;background:#fff;padding-inline:10px}
 #layers{display:grid;gap:18px;align-items:start;margin-bottom:20px}#layers .win{margin:0}.mc{grid-column:1/-1}.side .top{gap:4px;padding-inline:14px}.side .top input{padding:0 4px}
 @media(max-width:600px){#bar{grid-template-columns:1fr 1fr}#bar label:last-child{grid-column:1/-1}}
-#memo{margin:0 0 10px;white-space:pre-wrap;font-size:15px;background:var(--pale);border-radius:14px;padding:9px 13px}
+textarea.memo{display:block;width:100%;resize:none;overflow:hidden;field-sizing:content;min-height:44px;font-size:16px;line-height:1.5;background:var(--pale);border:1.5px dashed transparent;border-radius:14px;padding:9px 13px}
+textarea.memo:placeholder-shown{background:transparent;border-color:var(--line)}
+textarea.memo::placeholder{color:var(--soft);opacity:1}
+textarea.memo:focus{background:#fff;border:1.5px solid var(--edge)}
+#memo{margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #acts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}#acts button{flex:none;font-size:15px;padding-inline:12px}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 16px}
@@ -88,7 +92,7 @@ header{background:#ffe9a6;padding:14px 12px 0;overflow:hidden;border-bottom:2px 
 <label>바뀐 키 비교<select id="cmp"></select></label>
 <label>키 찾기<input class="field" id="q" type="search" placeholder="예: 볼륨, Ctrl+C, Esc" autocomplete="off"></label>
 </div>
-<p id="memo" hidden></p>
+<textarea class="memo" id="memo" data-memo="all" rows="1" maxlength="2000" aria-label="이 세팅 메모" placeholder="이 세팅에 대한 메모를 적어 두세요"></textarea>
 <div class="row" id="acts">
 <button id="zoom">한눈에 보기</button>
 <button id="editV">버전 수정</button>
@@ -125,7 +129,10 @@ header{background:#ffe9a6;padding:14px 12px 0;overflow:hidden;border-bottom:2px 
 .dim .k:not(.hit){opacity:.22}
 .k.hit{background:#ffe066;--s:#cf9a12;border-color:#7a5200;color:#3b2700;opacity:1}
 .more{padding:0 16px 12px;font-size:15px}
-.more p{margin:4px 0}
+.more p{margin:4px 0;overflow-wrap:anywhere}
+.lm{padding:0 16px 14px}
+.k.nt::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#e8622c;border:1.5px solid #fff}
+.km{list-style:none;margin:0;padding:0 18px 12px;font-size:15px;display:grid;gap:3px}.km li{overflow-wrap:anywhere;white-space:pre-wrap}.km b{background:var(--pale);border-radius:6px;padding:1px 7px;margin-right:4px}
 summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
 summary::before{content:"▸ ";white-space:pre}details[open]>summary::before{content:"▾ "}
 .chg{columns:220px;margin:0;padding:0;list-style:none}
@@ -269,8 +276,8 @@ async function boot(){
   }else{S=lsGet(LS,S);ready=true;say('이 기기의 브라우저에만 저장돼요.');draw()}
 }
 let dl=null,wait=false;
-function later(){if($('layers').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')wait=true;else draw()}
-$('layers').addEventListener('focusout',()=>setTimeout(()=>{if(wait){wait=false;later()}},0));
+function later(){if(document.activeElement?.matches('[data-memo],[data-name]'))wait=true;else draw()}
+document.querySelector('main').addEventListener('focusout',()=>setTimeout(()=>{if(wait){wait=false;later()}},0));
 
 /* 배열 정보 */
 const shard={},defs={};
@@ -319,14 +326,14 @@ async function draw(){
   let board=ex?EX.board:S.boards[U.b],vid=null,ver,cmp=null;
   if(ex)ver=EX.ver;else{
     const vs=vers(U.b);
-    if(!vs.length){$('layers').innerHTML='';$('ver').innerHTML='';$('chips').innerHTML='';$('memo').hidden=true;$('blank').textContent='이 키보드에는 저장된 세팅이 없어요. VIA 파일을 추가해 주세요.';$('warn').hidden=true;cur=null;return}
+    if(!vs.length){$('layers').innerHTML='';$('ver').innerHTML='';$('chips').innerHTML='';$('memo').hidden=true;cur=null;$('blank').textContent='이 키보드에는 저장된 세팅이 없어요. VIA 파일을 추가해 주세요.';$('warn').hidden=true;cur=null;return}
     vid=vs.some(v=>v[0]===U.v[U.b])?U.v[U.b]:vs[0][0];ver=S.versions[vid];
     $('ver').innerHTML=vs.map(([i,v],n)=>`<option value="${esc(i)}"${i===vid?' selected':''}>${esc(vname(v))}${n?'':' (최신)'}</option>`).join('');
     if(U.c===vid||!S.versions[U.c]||S.versions[U.c].board!==U.b)U.c='';
     $('cmp').innerHTML='<option value="">비교 안 함</option>'+vs.filter(v=>v[0]!==vid&&JSON.parse(v[1].raw).layers[0].length===JSON.parse(ver.raw).layers[0].length).map(([i,v])=>`<option value="${esc(i)}"${i===U.c?' selected':''}>${esc(vname(v))}</option>`).join('');
     $('cmp').disabled=$('cmp').options.length<2;if($('cmp').value!==U.c)U.c='';if(U.c)cmp=JSON.parse(S.versions[U.c].raw);
     $('down').hidden=!dl||!!ver.manual;
-    $('memo').hidden=!ver.memo;$('memo').textContent=(ver.memo||'').replace('노란 키는 글자가','? 붙은 키는 글자가');
+    $('memo').hidden=false;$('memo').value=(ver.memo||'').replace('노란 키는 글자가','? 붙은 키는 글자가');
   }
   const raw=JSON.parse(ver.raw);
   let d=ver.def||board.def||await getDef(board.vp);if(me!==run)return;
@@ -347,7 +354,7 @@ function paint(){
   let hits=0;
   const html=raw.layers.map((l,i)=>{
     if(blank[i]||(only>=0&&only!==i))return'';
-    const chg=[];
+    const chg=[],kms=[],nk=(ver.notes||{}).k||{},lm=((ver.notes||{}).l||{})[i]||'';
     const keys=geo.keys.map(k=>{
       const ix=k[0]*def.cols+k[1],has=k[0]>=0,code=has?l[ix]:'KC_NO',b=label(code,cx);
       let t=b.t,cls=b.k;
@@ -355,22 +362,23 @@ function paint(){
       const old=cmp&&has?(cmp.layers[i]||[])[ix]:undefined;
       const ch=cmp&&has&&old!==code;
       const nm=v=>v.k==='tr'?'그대로':(v.t+(v.h?' ('+v.h+')':''))||'비움';if(ch)chg.push([i?label(raw.layers[0][ix],cx).t||(k[0]+','+k[1]):'',old===undefined?'없음':nm(label(old,cx)),nm(b)]);
-      const hit=q&&b.k!=='tr'&&b.k!=='no'&&(b.t+' '+b.d+' '+code).toLowerCase().replace(/\s/g,'').includes(q);if(hit)hits++;
+      const note=nk[i+':'+ix]||'';if(note)kms.push([(b.k==='tr'?label(raw.layers[0][ix],cx).t:b.t)||'빈 키',note]);
+      const hit=q&&(note||b.k!=='tr'&&b.k!=='no')&&(note+' '+(b.k==='tr'?'':b.t+' '+b.d+' '+code)).toLowerCase().replace(/\s/g,'').includes(q);if(hit)hits++;
       if(!has&&k[8]>=0)t='노브';
       if(t==='Backspace'&&(k[4]||1)<1.5)t='Bksp';
       if(!cls&&b.k==='')cls=/^(Esc|Enter)$/.test(t)?'ac':/^[←→↑↓]$/.test(t)?'ar':t.length>1?'md':'';
-      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.28*k[4]/word,t.split(' ').length>2&&k[4]<2?.19:1,t.length>9&&k[4]<2?.2:1);
-      return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d)}" aria-label="${esc(b.d)}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small>${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
+      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.28*k[4]/word,t.split(' ').length>2&&k[4]<1.4?.19:1,t.length>9&&k[4]<1.4?.2:1);
+      return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}${note?' nt':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d+(note?'\n메모: '+note:''))}" aria-label="${esc(b.d+(note?', 메모 있음':''))}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small>${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
     const enc=(raw.encoders||[]).map((e,n)=>Array.isArray(e)&&e[i]?`노브${raw.encoders.length>1?' '+(n+1):''}: 왼쪽 ${label(e[i][0],cx).k==='tr'?'그대로':label(e[i][0],cx).t||'비움'}, 오른쪽 ${label(e[i][1],cx).k==='tr'?'그대로':label(e[i][1],cx).t||'비움'}`:'').filter(Boolean);
     const u=l.filter(c=>!['no','tr'].includes(label(c).k)).length;
-    return`<section class="win" style="--c:${col(i)}"><div class="top"><b>레이어 ${i}</b><input id="ln${i}" data-name="${i}" aria-label="레이어 ${i} 이름" value="${esc((ver.names||[])[i]||'')}" placeholder="이름 붙이기"${cur.ex?' readonly':''} maxlength="30"><span>${cmp?chg.length+'개 바뀜':'키 '+u+'개'}</span></div><div class="pan${q?' dim':''}"><div class="kb" style="--bw:${geo.w};--bh:${geo.h}">${keys}</div></div>${enc.length||chg.length?`<div class="more">${enc.map(e=>`<p>${esc(e)}</p>`).join('')}${chg.length?`<details><summary>바뀐 키 ${chg.length}개 목록</summary><ul class="chg">${chg.map(c=>`<li>${c[0]?`<b>${esc(c[0])}</b> 자리: `:''}<s>${esc(c[1])}</s> → ${esc(c[2])}</li>`).join('')}</ul></details>`:''}</div>`:''}</section>`}).join('');
+    return`<section class="win" style="--c:${col(i)}"><div class="top"><b>레이어 ${i}</b><input id="ln${i}" data-name="${i}" aria-label="레이어 ${i} 이름" value="${esc((ver.names||[])[i]||'')}" placeholder="이름 붙이기"${cur.ex?' readonly':''} maxlength="30"><span>${cmp?chg.length+'개 바뀜':'키 '+u+'개'}</span></div><div class="pan${q?' dim':''}"><div class="kb" style="--bw:${geo.w};--bh:${geo.h}">${keys}</div></div>${enc.length||chg.length?`<div class="more">${enc.map(e=>`<p>${esc(e)}</p>`).join('')}${chg.length?`<details><summary>바뀐 키 ${chg.length}개 목록</summary><ul class="chg">${chg.map(c=>`<li>${c[0]?`<b>${esc(c[0])}</b> 자리: `:''}<s>${esc(c[1])}</s> → ${esc(c[2])}</li>`).join('')}</ul></details>`:''}</div>`:''}${kms.length?`<ul class="km">${kms.map(m=>`<li><b>${esc(m[0])}</b> ${esc(m[1])}</li>`).join('')}</ul>`:''}${cur.ex?'':`<div class="lm"><textarea class="memo" id="lm${i}" data-memo="${i}" rows="1" maxlength="1000" aria-label="레이어 ${i} 메모" placeholder="레이어 메모">${esc(lm)}</textarea></div>`}</section>`}).join('');
   const mac=(raw.macros||[]).map((m,i)=>[i,macro(m)]).filter(m=>m[1]&&m[1]!=='""');
   const xs=document.querySelector('.pan')?.scrollLeft||0;
   $('layers').innerHTML=html+(mac.length&&only<0?`<section class="win mc" style="--c:#f6e7d2"><div class="top"><b style="padding-block:8px">매크로</b></div><div class="macs">${mac.map(m=>`<div><b>${m[0]}</b> <code>${esc(m[1])}</code></div>`).join('')}</div></section>`:'');
   const bl=blank.flatMap((b,i)=>b?[i]:[]);
   $('blank').textContent=(q?`'${$('q').value.trim()}' 키 ${hits}개를 찾았어요. `:'')+(bl.length?`빈 레이어 ${bl.join(', ')}은 숨겼어요.`:'');
   $('zoom').textContent=U.big?'한눈에 보기':'크게 보기';
-  size();document.querySelectorAll('.pan').forEach(p=>p.scrollLeft=xs);
+  size();document.querySelectorAll('textarea.memo').forEach(grow);document.querySelectorAll('.pan').forEach(p=>p.scrollLeft=xs);
 }
 const GAP=18;
 /* 키 크기가 min px 아래로 줄지 않는 선에서 한 줄에 몇 개 들어가는지 */
@@ -453,18 +461,31 @@ $('chips').onclick=e=>{const b=e.target.closest('button');if(b&&cur){only=+b.dat
 $('layers').addEventListener('change',async e=>{const n=e.target.dataset.name;if(n==null||!cur||cur.ex)return;
   const id=cur.vid,v=S.versions[id];if(!v)return;const names=Array.from({length:cur.raw.layers.length},(_,i)=>(v.names||[])[i]||'');names[n]=e.target.value.trim();
   try{await save('versions',id,{...v,names});later()}catch{}});
+/* 메모: 적는 동안 자동으로 저장 */
+function grow(t){if(CSS.supports('field-sizing','content'))return;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}
+const typed=new Map();let mt=0;
+async function flush(){clearTimeout(mt);const all=[...typed];typed.clear();
+  for(const[key,t]of all){const[id,w]=key.split('|'),v=S.versions[id];if(!v)continue;
+    const o={...v};if(w==='all')o.memo=t;else o.notes={...v.notes,l:{...(v.notes||{}).l,[w]:t}};
+    try{const p=save('versions',id,o);if(cur?.vid===id)cur.ver=o;await p}catch{if(!typed.has(key))typed.set(key,t)}}}
+const mainEl=document.querySelector('main');
+mainEl.addEventListener('input',e=>{const w=e.target.dataset.memo;if(w==null||!cur||cur.ex)return;grow(e.target);typed.set(cur.vid+'|'+w,e.target.value);clearTimeout(mt);mt=setTimeout(flush,800)});
+mainEl.addEventListener('change',e=>{if(e.target.dataset.memo!=null)flush()});
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+const withKey=(v,k,t)=>{const m={...(v.notes||{}).k};t?m[k]=t:delete m[k];return{...v,notes:{...v.notes,k:m}}};
 $('layers').addEventListener('click',e=>{const k=e.target.closest('.k');if(!k||!cur)return;
   const c=k.dataset.c,b=label(c,{custom:cur.def.custom,macros:cur.raw.macros}),al=(cur.board.alias||{})[c]||'',plain=b.k==='no'||b.k==='tr'||cur.ex;
   const man=cur.ver.manual,ix=+k.dataset.i,ln=+k.dataset.n;
-  if(man)return ask('레이어 '+ln+' 키 고치기',`<p>${esc(b.d)}</p>${F('이 키에 표시할 글자','kE',c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t,'maxlength="24" placeholder="예: Ctrl+Alt+Del"')}`,[['닫기','',null],['저장','go',async()=>{
-    const id=cur.vid,v=S.versions[id],j=JSON.parse(v.raw),t=$('kE').value.trim();if(t!==b.t)j.layers[ln][ix]=t?'='+t:'KC_NO';await save('versions',id,{...v,raw:JSON.stringify(j)});close();draw()}]]);
+  const nid=ln+':'+ix,old=((cur.ver.notes||{}).k||{})[nid]||'',vid=cur.vid,NF=cur.ex?'':`<label>이 키 메모 (선택)<textarea class="field" id="kM" rows="2" maxlength="500" placeholder="예: 길게 누르면 녹화 시작">${esc(old)}</textarea></label>`;
+  if(man)return ask('레이어 '+ln+' 키 고치기',`<p>${esc(b.d)}</p>${F('이 키에 표시할 글자','kE',c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t,'maxlength="24" placeholder="예: Ctrl+Alt+Del"')}${NF}`,[['닫기','',null],['저장','go',async()=>{
+    const id=vid,v=withKey(S.versions[id],nid,$('kM').value.trim()),j=JSON.parse(v.raw),t=$('kE').value.trim();if(t!==(c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t))j.layers[ln][ix]=t?'='+t:'KC_NO';await save('versions',id,{...v,raw:JSON.stringify(j)});close();draw()}]]);
   const col=cur.raw.layers.map((l,i)=>[i,label(l[k.dataset.i],ctx())]).filter(x=>x[1].k!=='no'&&x[1].k!=='tr');
-  ask(al||b.t.replace('▽','')||(b.k==='tr'?'아래 레이어 그대로':'빈 키'),`<p>${esc(b.d)}</p><p>이 자리의 키: ${col.map(x=>`<b>레이어 ${x[0]}</b> ${esc(x[1].t)}`).join(' / ')||'없음'}</p><p><code>${esc(c)}</code></p>${plain?'':F('이 키를 부를 이름 (선택)','kA',al,'maxlength="16" placeholder="예: 화면 캡처"')}`,
-  plain?[['닫기','',null]]:[['닫기','',null],['이름 저장','go',async()=>{const o={...S.boards[U.b]},a={...o.alias},v=$('kA').value.trim();v?a[c]=v:delete a[c];await save('boards',U.b,{...o,alias:a});close();draw()}]]);
+  ask(al||b.t.replace('▽','')||(b.k==='tr'?'아래 레이어 그대로':'빈 키'),`<p>${esc(b.d)}</p><p>이 자리의 키: ${col.map(x=>`<b>레이어 ${x[0]}</b> ${esc(x[1].t)}`).join(' / ')||'없음'}</p><p><code>${esc(c)}</code></p>${plain?'':F('이 키를 부를 이름 (선택)','kA',al,'maxlength="16" placeholder="예: 화면 캡처"')}${NF}`,
+  cur.ex?[['닫기','',null]]:[['닫기','',null],['저장','go',async()=>{const nt=$('kM').value.trim();if(nt!==old)await save('versions',vid,withKey(S.versions[vid],nid,nt));if(plain){close();return draw()}const o={...S.boards[U.b]},a={...o.alias},v=$('kA').value.trim();v?a[c]=v:delete a[c];if(v!==al)await save('boards',U.b,{...o,alias:a});close();draw()}]]);
 });
 $('editV').onclick=()=>{if(!cur||cur.ex)return;const id=cur.vid,v=S.versions[id];
-  ask('버전 수정',F('버전 이름','eN',v.name,'maxlength="40"')+F('날짜','eD',v.date,'type="date"')+`<label>메모<textarea class="field" id="eM" rows="3" maxlength="500">${esc(v.memo)}</textarea></label>`,
-  [['버전 삭제','bad',()=>ask('이 버전을 삭제할까요?',`<p>${esc(vname(v))} 세팅이 지워지고 되돌릴 수 없어요.</p>`,[['취소','',null],['삭제','bad',async()=>{await save('versions',id,null);close();draw()}]])],['취소','',null],['저장','go',async()=>{await save('versions',id,{...S.versions[id],name:$('eN').value.trim(),date:$('eD').value||v.date,memo:$('eM').value.trim()});close();draw()}]])};
+  ask('버전 수정',F('버전 이름','eN',v.name,'maxlength="40"')+F('날짜','eD',v.date,'type="date"'),
+  [['버전 삭제','bad',()=>ask('이 버전을 삭제할까요?',`<p>${esc(vname(v))} 세팅이 지워지고 되돌릴 수 없어요.</p>`,[['취소','',null],['삭제','bad',async()=>{await save('versions',id,null);close();draw()}]])],['취소','',null],['저장','go',async()=>{await save('versions',id,{...S.versions[id],name:$('eN').value.trim(),date:$('eD').value||v.date});close();draw()}]])};
 $('editB').onclick=()=>{const id=U.b,b=S.boards[id];if(!b)return;const lb=cur?cur.def.labels:[];
   ask('키보드 수정',F('키보드 이름','bN',b.name,'maxlength="40"')+(lb.length?'<p>실제 키보드와 모양이 다르면 배열을 바꿔 주세요.</p>':'')+lb.map((l,i)=>{const a=Array.isArray(l)?l:[l,'아니요','예'],s=(b.opts||{})[i]||0;return`<label>${esc(a[0])}<select id="bO${i}">${a.slice(1).map((o,n)=>`<option value="${n}"${n===s?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}).join(''),
   [['키보드 삭제','bad',()=>ask('이 키보드를 삭제할까요?',`<p>${esc(b.name)}와 저장된 버전 ${vers(id).length}개가 모두 지워지고 되돌릴 수 없어요.</p>`,[['취소','',null],['삭제','bad',async()=>{for(const[v]of vers(id))await save('versions',v,null);await save('boards',id,null);close();draw()}]])],['취소','',null],['저장','go',async()=>{const o={};lb.forEach((_,i)=>o[i]=+$('bO'+i).value);await save('boards',id,{...S.boards[id],name:$('bN').value.trim()||b.name,opts:lb.length?o:b.opts||{}});close();draw()}]])};
