@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "벚꽃 피아노",
- "short_name": "벚꽃 피아노",
+ "name": "피아노",
+ "short_name": "피아노",
  "description": "음역 프리셋과 원터치 코드가 있는 폰 피아노",
  "lang": "ko",
  "start_url": "./",
@@ -12,8 +12,8 @@
   "standalone"
  ],
  "orientation": "landscape",
- "background_color": "#ffe4e1",
- "theme_color": "#ffe4e1",
+ "background_color": "#f2ece3",
+ "theme_color": "#f2ece3",
  "icons": [
   {
    "src": "icon-192.png",

@@ -3,35 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>벚꽃 피아노</title>
-<meta name="claude:search" content="휴대폰에서 치는 웹 피아노. 음역을 프리셋으로 저장해 한 번에 불러오고, 한 줄 또는 두 줄 건반, 버튼 하나로 치는 코드 패드, 녹음과 재생을 쓴다. 분홍 벚꽃 픽셀아트 분위기. 피아노 앱, 가상 건반, virtual piano keyboard, chord pad.">
+<title>피아노</title>
+<meta name="claude:search" content="휴대폰에서 치는 웹 피아노. 음역을 프리셋으로 저장해 한 번에 불러오고, 한 줄 또는 두 줄 건반, 버튼 하나로 치는 코드 패드, 녹음과 재생을 쓴다. 밝은 베이지 바탕에 청록 강조색. 피아노 앱, 가상 건반, virtual piano keyboard, chord pad.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffe4e1">
+<meta name="theme-color" content="#f2ece3">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="벚꽃 피아노">
+<meta name="apple-mobile-web-app-title" content="피아노">
 <meta name="description" content="음역 프리셋과 원터치 코드가 있는 폰 피아노">
 <link rel="icon" type="image/png" href="https://hyunra94.github.io/assets/favicon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="벚꽃 피아노">
+<meta property="og:title" content="피아노">
 <meta property="og:description" content="음역 프리셋과 원터치 코드가 있는 폰 피아노">
 <meta property="og:image" content="https://hyunra94.github.io/assets/og-default.png">
 <meta property="og:url" content="https://hyunra.kr/piano/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* 벚꽃 레트로 창: 분홍 바탕, 라벤더 보조, 진분홍 강조. 두 테마 모두 같은 색. */
-:root{color-scheme:light;--bg:#ffe4e1;--soft:#fff0f5;--card:#fffafc;--line:#e9a9bf;--ink:#55293c;--sub:#86536a;--hot:#c4346b;--lav:#e6dcf8;--black:#59354a}
+/* 밝은 베이지 바탕, 흰 버튼, 청록 강조색 하나. 두 테마 모두 같은 색. */
+:root{color-scheme:light;--bg:#f2ece3;--soft:#faf6f0;--card:#fff;--line:#dbd0c1;--ink:#2f2c28;--sub:#6d655a;--hot:#27766f;--lav:#e6ddd0;--pop:0 1px 2px #5b4a3214,0 2px 6px #5b4a3212}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.45 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button,input,textarea{font:inherit;color:inherit}
-button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
-button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
-:focus-visible{outline:3px solid #8b6fd0;outline-offset:1px}
+button{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap;touch-action:manipulation;box-shadow:var(--pop)}
+button:active{background:#f1ebe2;box-shadow:none}
+button:disabled{opacity:.45}
+button[aria-pressed=true],.go{background:var(--hot);border-color:var(--hot);color:#fff;box-shadow:none}
+:focus-visible{outline:3px solid #c98a3c;outline-offset:1px}
 [hidden]{display:none!important}
 #stage{position:fixed;inset:0;container:st/size}
 #stage.lay{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}
-#app{height:100%;display:flex;flex-direction:column;gap:8px;padding:8px}
+#app{height:100%;display:flex;flex-direction:column;gap:9px;padding:8px;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -39,92 +41,97 @@ button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#f
 <div id="stage"><div id="app">
 
 <style>
-#top{display:flex;flex-direction:column;gap:8px;flex:none}
-#name{display:flex;align-items:center;gap:8px;margin:0;font-size:19px;font-weight:700;background:var(--lav);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px}
-#name svg{width:26px;height:26px;flex:none}
+#top{display:flex;flex-direction:column;gap:9px;flex:none}
+#name{display:flex;align-items:baseline;margin:0;padding:4px 4px 0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 #name small{margin-left:auto;font-size:13px;font-weight:500;color:var(--sub)}
 #tools{display:flex;gap:6px}
-#tools button{flex:1;padding:0 6px;font-size:14px}
-#bRec[aria-pressed=true]{background:#a5173f;border-color:#a5173f}
-#presets{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+#tools button{flex:1;padding:5px 2px 4px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px}
+#tools button::before{content:"";width:20px;height:20px;background:var(--hot);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#tools button[aria-pressed=true]::before{background:#fff}
+#bRec[aria-pressed=true]{background:#b8402f;border-color:#b8402f}
+#presets{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;flex:none;padding:1px 22px 5px 1px;margin-bottom:-5px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 26px),#0000)}
 #presets::-webkit-scrollbar{display:none}
 #presets button{flex:none;border-radius:20px}
-#bSave{background:var(--lav)}
+#bSave{background:none;border:1px dashed #a99b88;box-shadow:none}
 @container st (orientation:landscape){
- #app{gap:5px;padding:5px 8px}
+ #app{gap:6px;padding:5px 8px 7px}
  #top{flex-direction:row;align-items:center}
  #name{display:none}
  #presets{flex:1;order:-1}
- #tools{flex:none;gap:5px}#tools button{padding:0 9px}
+ #tools{flex:none;gap:5px}#tools button{flex-direction:row;min-height:40px;padding:0 8px;gap:4px}#tools button::before{width:16px;height:16px}
 }
 @container st (orientation:landscape) and (min-width:1000px){#name{display:flex;order:-2}#name small{display:none}}
 </style>
 <header id="top">
- <h1 id="name"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true" id="bl"></svg>벚꽃 피아노<small id="ready">소리 준비 중</small></h1>
+ <h1 id="name">피아노<small id="ready">소리 준비 중</small></h1>
  <div id="tools">
-  <button id="bPed" aria-pressed="false">페달</button>
-  <button id="bRec" aria-pressed="false">녹음</button>
-  <button id="bList">목록</button>
-  <button id="bSet">설정</button>
-  <button id="bLay" aria-pressed="false">눕히기</button>
-  <button id="bFull">전체</button>
+  <button id="bPed" data-ic="ped" aria-pressed="false">페달</button>
+  <button id="bRec" data-ic="rec" aria-pressed="false">녹음</button>
+  <button id="bList" data-ic="list">목록</button>
+  <button id="bSet" data-ic="set">설정</button>
+  <button id="bLay" data-ic="lay" aria-pressed="false">눕히기</button>
+  <button id="bFull" data-ic="full">전체</button>
  </div>
  <div id="presets" aria-label="음역 프리셋"></div>
 </header>
 
 <style>
-#chords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
-#chords button{min-height:52px;padding:0 2px;font-size:17px;font-weight:700;overflow:hidden}
-#chords .pad{background:var(--soft);touch-action:none;box-shadow:0 3px 0 var(--line)}
-#chords .pad.on{background:var(--hot);color:#fff;transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-#chords .opt{font-size:14px;background:var(--lav)}
-#chords .opt[aria-pressed=true]{background:var(--hot)}
+#chords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;flex:none}
+#chords button{min-height:54px;padding:0 2px;font-size:18px;font-weight:700;overflow:hidden}
+#chords .pad{touch-action:none}
+#chords .pad.mi{background:#d9eae7;border-color:#b9d5d1}
+#chords .pad.di{background:#f3e2c8;border-color:#dfc8a4}
+#chords .pad.on{background:var(--hot);border-color:var(--hot);color:#fff;box-shadow:none}
+#chords .opt{font-size:15px;background:none;border:1px dashed #a99b88;box-shadow:none}
+@container st (orientation:portrait){#chords{flex:1 1 118px;max-height:190px}}
 @container st (orientation:landscape){
- #chords{display:flex}#chords button{flex:1;min-height:42px;font-size:16px}#chords .opt{flex:none;padding:0 10px;font-size:14px}
+ #chords{display:flex}#chords button{flex:1;min-height:40px;font-size:16px}#chords .opt{flex:none;padding:0 10px;font-size:14px}
 }
 </style>
 <div id="chords" aria-label="코드 버튼"></div>
 
 <style>
-#kb{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
-.row{flex:1;min-height:0;display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--lav)}
-.nav{display:flex;align-items:stretch;gap:4px;padding:3px;height:42px;flex:none}
-.nav button{width:42px;min-height:0;padding:0;font-size:18px;line-height:1;border-radius:9px}
-.map{position:relative;flex:1;border-radius:7px;overflow:hidden;touch-action:none;cursor:pointer;background:#fff}
+#kb{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.row{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#3a3530;box-shadow:0 4px 14px #5b4a322e;padding:0 5px 5px}
+.nav{display:flex;align-items:center;gap:5px;padding:5px 0;height:48px;flex:none}
+.nav button{width:44px;height:100%;min-height:0;padding:0;font-size:17px;line-height:1;border-radius:9px;border:0;background:#544d46;color:#fff;box-shadow:none}
+.nav button:active{background:#6b6259}
+.map{position:relative;flex:1;height:100%;border-radius:8px;overflow:hidden;touch-action:none;cursor:pointer;background:#cfc6ba}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
-.map i{position:absolute;top:0;bottom:0;border:2.5px solid var(--hot);border-radius:6px;background:#ff8fb655}
-.keys{position:relative;flex:1;min-height:0;touch-action:none;border-top:4px solid var(--hot);background:var(--line);container-type:size}
+.map i{position:absolute;top:0;bottom:0;border:2.5px solid var(--hot);border-radius:7px;background:#3fb3a94d}
+.keys{position:relative;flex:1;min-height:0;touch-action:none;background:#8f867b;border-radius:2px 2px 9px 9px;overflow:hidden;container-type:size}
+.keys::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--hot);z-index:2;pointer-events:none}
 .w,.b{position:absolute;top:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;pointer-events:auto}
-.w{bottom:0;background:linear-gradient(#fff,#fff7fa);border-right:1px solid var(--line);border-radius:0 0 8px 8px;padding-bottom:6px;line-height:1.15;color:var(--sub);box-shadow:inset 0 -5px 0 #f7d5e0}
+.w{bottom:0;background:linear-gradient(#dcd7cf,#fff 12%,#fffefc);border-right:1px solid #c9c0b4;border-radius:0 0 7px 7px;padding-bottom:12px;line-height:1.15;color:var(--sub);box-shadow:inset 0 -5px 0 #e9e3da}
 .w.c{color:var(--hot);font-weight:700}
-.w svg{width:min(18px,80%);height:18px;margin-bottom:3px}
+.w b{width:7px;height:7px;border-radius:50%;background:var(--hot);margin-bottom:5px}
 .w small{font-size:.85em}
-.b{height:61%;background:linear-gradient(90deg,#6d4660,var(--black) 30%);border-radius:0 0 6px 6px;box-shadow:inset 0 -6px 0 #452638;z-index:1}
-.w.on{background:#ffb3cd;box-shadow:none}
-.b.on{background:var(--hot);box-shadow:none}
+.b{height:61%;background:linear-gradient(90deg,#171513,#4a4540 16%,#2b2825 40%,#211e1c 84%,#121110);border-radius:0 0 5px 5px;box-shadow:inset 0 -8px 0 #191715,inset 0 -9px 0 #5e5750,1px 3px 3px #0004;z-index:1}
+.w.on{background:linear-gradient(#a9d3cd,#c4e6e1);box-shadow:inset 0 -2px 0 #7fbab2;color:#164f4a}
+.b.on{background:var(--hot);box-shadow:inset 0 -3px 0 #16544e}
 .w *{pointer-events:none}
-@container (max-height:125px){.w{flex-direction:row;align-items:flex-end;justify-content:center;padding-bottom:7px}.w span,.w small{font-size:min(1em,12px)}.b{height:56%}}
-@container st (orientation:landscape) and (max-height:480px){.nav{height:34px}#kb{gap:4px}.w svg{display:none}}
-@container st (orientation:portrait){.row{max-height:420px}#kb{justify-content:flex-end}}
+@container (max-height:125px){.w{flex-direction:row;align-items:flex-end;justify-content:center;padding-bottom:8px}.w span,.w small{font-size:min(1em,12px)}.w b{display:none}.b{height:54%}}
+@container st (orientation:landscape) and (max-height:480px){.nav{height:36px;padding:3px 0 4px}#kb{gap:6px}.row{padding:0 4px 4px}}
+@container st (orientation:portrait){#kb{flex:3 1 0}.row{max-height:520px}}
 </style>
 <main id="kb"></main>
 
 <style>
-#sheet{position:absolute;inset:0;z-index:5;background:#55293c66;display:flex;align-items:flex-end;justify-content:center}
-#box{background:var(--soft);border:2px solid var(--line);border-radius:18px 18px 0 0;width:min(720px,100%);max-height:94%;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 20px}
-#box header{position:sticky;top:0;background:var(--lav);margin:0 -16px 12px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;z-index:1;border-bottom:1.5px solid var(--line)}
-#box h2{font-size:18px;margin:0}#box h3{font-size:15px;margin:18px 0 6px}
+#sheet{position:absolute;inset:0;z-index:5;background:#2f2c2880;display:flex;align-items:flex-end;justify-content:center}
+#box{background:var(--soft);box-shadow:0 -6px 24px #2f2c2833;border-radius:18px 18px 0 0;width:min(720px,100%);max-height:94%;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 20px}
+#box header{position:sticky;top:0;background:var(--soft);margin:0 -16px 12px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;z-index:1;border-bottom:1.5px solid var(--line)}
+#box h2{font-size:18px;margin:0}#box h3{font-size:15px;margin:22px 0 8px}
 #box p{margin:6px 0;color:var(--sub);font-size:14px;font-weight:400}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px 6px;margin-bottom:8px}
 .chips button{min-width:42px;padding:0 9px}
 .oct{flex-wrap:nowrap}.oct button{flex:1 1 0;min-width:0;max-width:52px;padding:0}
 .line{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
 .line input{flex:1 1 130px}
 input[type=text],textarea{border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;font-size:16px;width:100%;user-select:text;-webkit-user-select:text}
 input[type=range]{width:100%;accent-color:var(--hot);height:40px;margin:0}
-.go{background:var(--hot);border-color:var(--hot);color:#fff}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;display:flex;gap:12px;align-items:center;width:max-content;max-width:92%;font-size:14px}
-#toast button{background:none;border:0;color:#ffc4d8;font-weight:700;padding:0 4px}
+#toast button{background:none;border:0;box-shadow:none;color:#8fd8cf;font-weight:700;padding:0 4px}
+.oct button{min-width:0!important}
 </style>
 <div id="sheet" hidden><section id="box" role="dialog" aria-modal="true" aria-labelledby="ht"><header><h2 id="ht"></h2><button id="bX">닫기</button></header><div id="body"></div></section></div>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
@@ -134,9 +141,10 @@ input[type=range]{width:100%;accent-color:var(--hot);height:40px;margin:0}
 {
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const BL='...pp.pp...|..ppppppp..|.pppwpwppp.|pppwpppwppp|pppppyppppp|.pwpyyypwp.|pppppyppppp|pppwpppwppp|.pppp.pppp.|..pp...pp..|...........';
-const flower=BL.split('|').map((r,y)=>[...r].map((c,x)=>c=='.'?'':`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${{p:'#ff9dbd',w:'#ffe0ea',y:'#e0457d'}[c]}"/>`).join('')).join('');
-$('bl').innerHTML=flower;
+
+/* ---------- 아이콘 ---------- */
+const IC={ped:'<path d="M12 3v9M8 12h8l1 6a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/>',rec:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="#000"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',set:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',lay:'<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M8 7a7 7 0 0 1 9-3M17 1v3.500h-3.500"/>',full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'};
+for(const e of document.querySelectorAll('[data-ic]'))e.style.setProperty('--i',`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[e.dataset.ic]+'</svg>')}")`);
 
 /* ---------- 음 이름 ---------- */
 const isB=m=>[1,3,6,8,10].includes(m%12), W=[];
@@ -228,10 +236,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){allOff();i
 /* ---------- 건반 ---------- */
 const lit={};
 const light=(m,d)=>{lit[m]=Math.max(0,(lit[m]||0)+d);for(const e of document.querySelectorAll(`[data-m="${m}"]`))e.classList.toggle('on',lit[m]>0)};
-const MAP='<svg viewBox="0 0 52 10" preserveAspectRatio="none">'+W.map((m,i)=>`<rect x="${i}" width=".9" height="10" fill="${m%12==0?'#ffc9da':'#fff0f5'}"/>`).join('')+W.map((m,i)=>i<51&&W[i+1]-m==2?`<rect x="${i+.68}" width=".6" height="6" fill="#59354a"/>`:'').join('')+'</svg>';
+const MAP='<svg viewBox="0 0 52 10" preserveAspectRatio="none">'+W.map((m,i)=>`<rect x="${i}" width=".9" height="10" fill="${m%12==0?'#a9d3cd':'#fff'}"/>`).join('')+W.map((m,i)=>i<51&&W[i+1]-m==2?`<rect x="${i+.68}" width=".6" height="6" fill="#3a3530"/>`:'').join('')+'</svg>';
 const drawKeys=r=>{const{s,n}=S.view.rows[r],el=document.querySelectorAll('.keys')[r],px=el.clientWidth/n,u=100/n;let h='';
  for(let i=0;i<n;i++){const m=W[s+i],C=m%12==0,show=S.label!='off'&&(px>=17||C&&px>=6);
-  h+=`<div class="w${C?' c':''}${lit[m]?' on':''}" data-m="${m}" style="left:${i*u}%;width:${u}%;font-size:${clamp(px*.42,9,17)}px">${m==60&&px>14?`<svg viewBox="0 0 11 11" shape-rendering="crispEdges">${flower}</svg>`:''}${show?`<span>${(S.label=='cde'?CDE:DO)[m%12]}</span><small>${oct(m)}</small>`:''}</div>`}
+  h+=`<div class="w${C?' c':''}${lit[m]?' on':''}" data-m="${m}" style="left:${i*u}%;width:${u}%;font-size:${clamp(px*.42,9,17)}px">${m==60&&px>14?'<b></b>':''}${show?`<span>${(S.label=='cde'?CDE:DO)[m%12]}</span><small>${oct(m)}</small>`:''}</div>`}
  for(let i=0;i<n-1;i++){const m=W[s+i]+1;if(isB(m))h+=`<div class="b${lit[m]?' on':''}" data-m="${m}" style="left:${(i+1-.31+({1:-.08,3:.08,6:-.1,10:.1}[m%12]||0))*u}%;width:${.62*u}%"></div>`}
  el.innerHTML=h;const w=document.querySelectorAll('.map i')[r];w.style.left=s/52*100+'%';w.style.width=n/52*100+'%'};
 const build=()=>{lift();$('kb').innerHTML=S.view.rows.map((_,r)=>`<section class="row" data-r="${r}"><div class="nav"><button data-a="-7" aria-label="한 옥타브 아래로">◀</button><button data-a="7" aria-label="한 옥타브 위로">▶</button><div class="map">${MAP}<i></i></div><button data-z="1" aria-label="건반 좁게, 더 많이 보기">−</button><button data-z="-1" aria-label="건반 넓게, 크게 보기">+</button></div><div class="keys"></div></section>`).join('');redraw()};
@@ -265,7 +273,7 @@ const padList=()=>{const{k,min}=S.view,st=min?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],
  q=min?(S.sev?['m7','m7b5','M7','m7','m7','M7','7']:['m','dim','','m','m','','']):(S.sev?['M7','m7','m7','M7','7','m7','m7b5']:['','m','m','','','m','dim']);
  return[...st.map((x,i)=>({r:(k+x)%12,q:q[i]})),...S.extra]};
 const cnotes=c=>[36+c.r,...Q[c.q].map(x=>48+c.r+x)];
-const drawChords=()=>{const c=$('chords');c.hidden=!S.view.bar;c.innerHTML=`<button class="opt" data-o="key">${(flat()?FL:SH)[S.view.k]} ${S.view.min?'단조':'장조'}</button>`+padList().map((x,i)=>`<button class="pad" data-i="${i}">${cname(x)}</button>`).join('')};
+const drawChords=()=>{const c=$('chords');c.hidden=!S.view.bar;c.innerHTML=`<button class="opt" data-o="key">${(flat()?FL:SH)[S.view.k]} ${S.view.min?'단조':'장조'}</button>`+padList().map((x,i)=>`<button class="pad${/^(dim|m7b5|aug)/.test(x.q)?' di':/^m/.test(x.q)?' mi':''}" data-i="${i}">${cname(x)}</button>`).join('')};
 const padDown=(p,b)=>{p.pad=b;b.classList.add('on');const t=ctx.currentTime;p.ms=cnotes(padList()[b.dataset.i]);p.vs=p.ms.map((m,i)=>on(m,S.strum&&i?t+i*.075:0,i?.5:.6));p.ms.forEach(m=>light(m,1))};
 const padUp=p=>{p.pad.classList.remove('on');p.vs.forEach(off);p.ms.forEach(m=>light(m,-1))};
 $('chords').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(b){const p={};ptr.set(e.pointerId,p);padDown(p,b);e.preventDefault()}});

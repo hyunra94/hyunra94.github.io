@@ -1,5 +1,5 @@
 // 파일을 고치면 V를 올린다. 다른 앱의 캐시는 건드리지 않는다.
-const P='sakura-piano-',V=P+'v1';
+const P='sakura-piano-',V=P+'v2';
 const FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 for(let m=21;m<=108;m+=3)FILES.push(`audio/m${m}.mp3`);
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
