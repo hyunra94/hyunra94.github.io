@@ -51,7 +51,7 @@ button{font:inherit;font-weight:800;min-height:50px;border:2px solid transparent
   </div>
 </main>
 <script>
-const LOCK = {"c":{"n":600000,"s":"ceGHJ6XQHS8Jb1qdcf//KA==","i":"Hz3/0tHi9fzQsaHh","k":"53+osHYf6SGDeDaMl3S3KvT+4kIKSbsJFkYOn32aeyk5wjqJSdf3yeJ43/Lccy6ZsflzRHT2v47XB9/CPpJre5Oa4zwAqRVY3maqtf+kBBKpnpljVP9knJR7r3XEfmrNUHoD64uu+YFryhtEiW1opoSVhCOmmM8OX5tFc4WVLIUMeIoim5DUF/XUgSV4wHwHzelOZdGO6np0UQ==","p":"BNPuvA4ieWqhfkDxQ29+L9Cfcp9StrSJVe5RjFWssJiTsTTuhNxKgIf/idSolv1AAZ2auGwDZoQfL+7vx6iR+j0="},"eph":"BGethilHjktRoeVc4qzx9NH3NnJVQkU3hUJqFxA3FtguhcBpzdRNSKs3/8CBOINoyaGJ/jtJhMc1O5XPGZOTR+8=","iv":"0w8HC0oOrJUIuFfi","v":"5ad428f91da4"};
+const LOCK = {"c":{"n":600000,"s":"ceGHJ6XQHS8Jb1qdcf//KA==","i":"Hz3/0tHi9fzQsaHh","k":"53+osHYf6SGDeDaMl3S3KvT+4kIKSbsJFkYOn32aeyk5wjqJSdf3yeJ43/Lccy6ZsflzRHT2v47XB9/CPpJre5Oa4zwAqRVY3maqtf+kBBKpnpljVP9knJR7r3XEfmrNUHoD64uu+YFryhtEiW1opoSVhCOmmM8OX5tFc4WVLIUMeIoim5DUF/XUgSV4wHwHzelOZdGO6np0UQ==","p":"BNPuvA4ieWqhfkDxQ29+L9Cfcp9StrSJVe5RjFWssJiTsTTuhNxKgIf/idSolv1AAZ2auGwDZoQfL+7vx6iR+j0="},"eph":"BL2+c+KtqIYv6fFcppewuNFPQzxyEjVXMw++yVFLfT6OTAS8ytisfvUzVRWMgw1qwrI1vYGPpeZaf2B+xhyedEU=","iv":"UzR1GgFf5ACYaVSi","v":"c99d5b8baa19"};
 const $ = i => document.getElementById(i), S = crypto.subtle, EC = { name: 'ECDH', namedCurve: 'P-256' };
 const b64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); }, un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const say = (i, t) => { $(i).textContent = t || ''; $(i).hidden = !t; };
