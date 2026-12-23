@@ -158,7 +158,7 @@ const Q={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],M7:[0,4,7,11],m7:[0,3,7,10],sus4:[0
 
 /* ---------- 저장 ---------- */
 const KEY='sakura-piano-v1';
-const DEF={view:{rows:[{s:23,n:15}],k:0,min:false,bar:true},label:'do',kb:[60,36],kl:true,tone:'piano',vol:80,gliss:true,strum:false,sev:false,fast:true,lay:false,extra:[],recs:[],presets:[
+const DEF={view:{rows:[{s:23,n:15}],k:0,min:false,bar:true},label:'do',kb:[60,36],kl:true,kmap:'home',tone:'piano',vol:80,gliss:true,strum:false,sev:false,fast:true,lay:false,extra:[],recs:[],presets:[
  {name:'가운데 2옥타브',v:{rows:[{s:23,n:15}]}},
  {name:'양손 두 줄',v:{rows:[{s:23,n:15},{s:9,n:15}]}},
  {name:'넓게 4옥타브',v:{rows:[{s:9,n:29}]}},
@@ -170,7 +170,7 @@ const fix=d=>{const o={...DEF,...d};o.view={...DEF.view,...fixView(o.view)};
  o.presets=(Array.isArray(o.presets)?o.presets:[]).map(p=>({name:String(p?.name||'프리셋').slice(0,20),v:fixView(p?.v)}));
  o.recs=(Array.isArray(o.recs)?o.recs:[]).filter(r=>Array.isArray(r?.e)).map(r=>({name:String(r.name).slice(0,30),len:+r.len||0,e:r.e.filter(x=>Array.isArray(x)&&x[1]>=21&&x[1]<=108).map(x=>x.map(Number))}));
  o.extra=(Array.isArray(o.extra)?o.extra:[]).filter(c=>c&&c.q in Q).map(c=>({r:clamp(+c.r|0,0,11),q:c.q})).slice(0,5);
- if(!['piano','ep','box'].includes(o.tone))o.tone='piano';if(!['do','cde','off'].includes(o.label))o.label='do';o.vol=clamp(+o.vol||0,0,100);o.kb=[60,36].map((d,i)=>{const v=+o.kb?.[i];return v%12==0&&v>=24&&v<=84?v:d});return o};
+ if(!['piano','ep','box'].includes(o.tone))o.tone='piano';if(o.kmap!='two')o.kmap='home';if(!['do','cde','off'].includes(o.label))o.label='do';o.vol=clamp(+o.vol||0,0,100);o.kb=[60,36].map((d,i)=>{const v=+o.kb?.[i];return v%12==0&&v>=24&&v<=84?v:d});return o};
 let S;try{S=fix(JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fix({})}
 S=JSON.parse(JSON.stringify(S));
 let warned=0;
@@ -270,21 +270,24 @@ const allOff=()=>{freeKeys();for(const[id,p]of ptr){if(p.pad)padUp(p);else if(!p
 // e.code(자판 위치)를 써서 한글 입력 상태에서도 그대로 된다
 const LO='KeyZ KeyS KeyX KeyD KeyC KeyV KeyG KeyB KeyH KeyN KeyJ KeyM Comma KeyL Period Semicolon Slash'.split(' '),
  HI='KeyQ Digit2 KeyW Digit3 KeyE KeyR Digit5 KeyT Digit6 KeyY Digit7 KeyU KeyI Digit9 KeyO Digit0 KeyP BracketLeft Equal BracketRight'.split(' ');
-const CH={Comma:',',Period:'.',Slash:'/',Semicolon:';',BracketLeft:'[',BracketRight:']',Equal:'='},pk={};
+// 가운데 줄이 흰건반, 그 윗줄이 검은건반. D가 도
+const HM={KeyQ:-4,KeyA:-3,KeyW:-2,KeyS:-1,KeyD:0,KeyR:1,KeyF:2,KeyT:3,KeyG:4,KeyH:5,KeyU:6,KeyJ:7,KeyI:8,KeyK:9,KeyO:10,KeyL:11,Semicolon:12,BracketLeft:13,Quote:14,BracketRight:15},HR=Object.fromEntries(Object.entries(HM).map(([c,i])=>[i,c]));
+const home=()=>S.kmap=='home';
+const CH={Quote:"'",Comma:',',Period:'.',Slash:'/',Semicolon:';',BracketLeft:'[',BracketRight:']',Equal:'='},pk={};
 const two=()=>S.view.rows.length>1,loC=()=>two()?S.kb[1]:S.kb[0],hiC=()=>two()?S.kb[0]:S.kb[0]+12;
-const codeNote=c=>{let i=HI.indexOf(c);if(i>=0)return hiC()+i;i=LO.indexOf(c);return i>=0?loC()+i:null};
-const keyName=(m,row)=>{const L=c=>c?CH[c]||c.replace(/Key|Digit/,''):'';if(two())return L(row?LO[m-loC()]:HI[m-hiC()]);return L(HI[m-hiC()]||LO[m-loC()])};
+const codeNote=c=>{if(home())return c in HM?S.kb[0]+HM[c]:null;let i=HI.indexOf(c);if(i>=0)return hiC()+i;i=LO.indexOf(c);return i>=0?loC()+i:null};
+const keyName=(m,row)=>{const L=c=>c?CH[c]||c.replace(/Key|Digit/,''):'';if(home())return row?'':L(HR[m-S.kb[0]]);if(two())return L(row?LO[m-loC()]:HI[m-hiC()]);return L(HI[m-hiC()]||LO[m-loC()])};
 // 기준 도가 화면 밖으로 나가면 화면 안의 첫 도로 맞춘다
-const span=()=>two()?11:23;
+const span=()=>home()?14:two()?11:23;
 const snap=k=>{const o=S.view.rows[k],a=W[o.s],b=W[o.s+o.n-1];if(S.kb[k]<a||S.kb[k]+span()>b){let m=a;while(m%12)m++;S.kb[k]=clamp(m,24,84)}};
-const octave=(d,only)=>{let moved=0;S.view.rows.forEach((o,k)=>{if(only&&two()&&k!=1)return;const nb=S.kb[k]+12*d;if(nb<24||nb>84)return;moved=1;S.kb[k]=nb;
+const octave=(d,only)=>{let moved=0;S.view.rows.forEach((o,k)=>{if(two()&&(only?k!=1:home()&&k))return;const nb=S.kb[k]+12*d;if(nb<24||nb>84)return;moved=1;S.kb[k]=nb;
   const a=W[o.s],b=W[o.s+o.n-1];if(d<0?nb<a:nb+span()>b)o.s=clamp(o.s+7*d,0,52-o.n);if(W[o.s]>nb)o.s=W.indexOf(nb);if(W[o.s+o.n-1]<nb)o.s=clamp(W.indexOf(nb),0,52-o.n)});
- redraw();drawPresets();save();toast(moved?(two()?`Q는 ${nm(hiC())}, Z는 ${nm(loC())}부터`:`Z는 ${nm(loC())}, Q는 ${nm(hiC())}부터`):d<0?'더 낮은 옥타브는 없어요.':'더 높은 옥타브는 없어요.')};
+ redraw();drawPresets();save();toast(moved?(home()?(only&&two()?`아랫줄은 ${nm(S.kb[1])}부터`:`D는 ${nm(S.kb[0])}`):two()?`Q는 ${nm(hiC())}, Z는 ${nm(loC())}부터`:`Z는 ${nm(loC())}, Q는 ${nm(hiC())}부터`):d<0?'더 낮은 옥타브는 없어요.':'더 높은 옥타브는 없어요.')};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.('input,textarea')||!$('sheet').hidden)return;
- const c=e.code,m=codeNote(c),ar=c=='ArrowLeft'?-1:c=='ArrowRight'?1:0;if(m==null&&!ar&&c!='Space')return;e.preventDefault();if(e.repeat)return;
+ const c=e.code,m=codeNote(c),ar=c=='ArrowLeft'||home()&&c=='KeyZ'?-1:c=='ArrowRight'||home()&&c=='KeyX'?1:0;if(m==null&&!ar&&c!='Space')return;e.preventDefault();if(e.repeat)return;
  if(ar)return octave(ar,e.shiftKey);
  if(c=='Space')return setPed(pedT,true);
- if(!pk[c]&&m<=108)down(pk[c]={},m);
+ if(!pk[c]&&m>=21&&m<=108)down(pk[c]={},m);
  if(!kbOn){kbOn=true;redraw()}});
 addEventListener('keyup',e=>{if(e.code=='Space'&&pedS){e.preventDefault();setPed(pedT,false)}const p=pk[e.code];if(p){up(p);delete pk[e.code]}});
 const freeKeys=()=>{for(const c in pk){up(pk[c]);delete pk[c]}if(pedS)setPed(pedT,false)};
@@ -345,7 +348,7 @@ const view={
  recs:()=>S.recs.map((r,i)=>`<div class="line"><input type="text" id="rc${i}" data-rrn="${i}" maxlength="30" value="${esc(r.name)}" aria-label="녹음 이름"><span>${Math.floor(r.len/6e4)}:${String(Math.round(r.len/1000)%60).padStart(2,0)}</span><button class="go" data-act="rp" data-v="${i}">재생</button><button data-act="rd" data-v="${i}">삭제</button></div>`).join('')||'<p>아직 녹음이 없어요. 위쪽의 녹음 버튼을 누르고 연주한 뒤 다시 누르면 여기에 저장돼요.</p>',
  set:()=>`${inst?'<h3>앱으로 쓰기</h3><button class="go" data-act="inst">홈 화면에 설치</button>':''}<h3>음색</h3>${chips('tone',[['piano','그랜드 피아노'],['ep','일렉 피아노'],['box','오르골']],S.tone)}<h3><label for="vol">음량</label></h3><input type="range" id="vol" min="0" max="100" value="${S.vol}">
  <h3>건반 이름</h3>${chips('label',[['do','도레미'],['cde','CDE'],['off','숨기기']],S.label)}<h3>손가락을 밀 때</h3>${chips('gliss',[[1,'이어서 소리 내기'],[0,'처음 누른 음만']],+S.gliss)}
- <h3>컴퓨터 키보드</h3><p>아래 줄 Z X C V B N M과 위 줄 Q W E R T Y U I가 흰건반이고, 그 사이 윗줄 글쇠(S D G H J, 2 3 5 6 7)가 검은건반이에요. ← →는 옥타브, 스페이스바는 누르는 동안 페달이에요. 두 줄 건반에서는 Q줄이 윗줄, Z줄이 아랫줄을 치고, Shift와 ← →를 함께 누르면 아랫줄만 옮겨요.</p>${chips('kl',[[1,'건반에 글쇠 표시'],[0,'표시 안 함']],+S.kl)}<h3>소리 반응</h3>${chips('fast',[[1,'가장 빠르게'],[0,'끊김 없이']],+S.fast)}<p id="lat"></p>
+ <h3>컴퓨터 키보드</h3>${chips('kmap',[['home','D부터 도'],['two','Z줄·Q줄']],S.kmap)}<p>${S.kmap=='home'?"D F G H J K L이 도레미파솔라시, ; 가 높은 도, S와 A가 낮은 시와 라예요. 검은건반은 바로 윗줄의 R T U I O이고, [ 와 ]는 높은 도#과 레#이에요. 두 줄 건반에서는 윗줄을 쳐요.":"Z X C V B N M과 한 옥타브 위 Q W E R T Y U I가 흰건반, S D G H J와 2 3 5 6 7이 검은건반이에요. 두 줄 건반에서는 Q줄이 윗줄, Z줄이 아랫줄을 쳐요."}</p><p>${S.kmap=='home'?'Z와 X(또는 ← →)':'← →'}는 옥타브 내리기와 올리기, 스페이스바는 누르는 동안 페달이에요. 두 줄 건반에서 Shift를 함께 누르면 아랫줄만 옮겨요.</p>${chips('kl',[[1,'건반에 글쇠 표시'],[0,'표시 안 함']],+S.kl)}<h3>소리 반응</h3>${chips('fast',[[1,'가장 빠르게'],[0,'끊김 없이']],+S.fast)}<p id="lat"></p>
  <h3>음원 출처</h3><p>그랜드 피아노: Salamander Grand Piano V3, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a> (길이와 형식을 바꿔 사용)</p><h3>백업</h3><p>프리셋과 녹음은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮길 때 복사해서 붙여넣으세요.</p><textarea id="bk" rows="2" placeholder="백업 내용 붙여넣기" aria-label="백업 내용"></textarea><div class="line" style="margin-top:6px"><button data-act="bc">백업 복사</button><button data-act="bi">붙여넣은 내용 불러오기</button></div>`};
 const paint=()=>{$('body').innerHTML=view[cur]();if(cur=='set'){const ms=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
  $('lat').textContent=ctx.state!='running'?'건반을 한 번 치고 오면 이 기기의 출력 지연을 알려 드려요.':`이 기기의 소리 출력 지연: 약 ${ms}ms. `+(ms>90?'블루투스 이어폰이라면 스피커나 유선으로 바꿔 보세요.':'소리가 지직거리면 끊김 없이로 바꾸세요.')}};
@@ -371,7 +374,7 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
  else if(a=='rp'){close_();return startPlay(+v)}
  else if(a=='inst'){const p=inst;inst=null;p.prompt();return paint()}
  else if(a=='rd')drop(S.recs,+v,'녹음을 삭제했어요.');
- else if(a=='tone'){S.tone=v;loadTone()}else if(a=='label')S.label=v;
+ else if(a=='tone'){S.tone=v;loadTone()}else if(a=='label')S.label=v;else if(a=='kmap')S.kmap=v;
  else if(a=='fast'){S.fast=!!+v;if(rec)$('bRec').click();stopPlay();allOff();const o=makeCtx();if(o!=ctx.sampleRate){for(const x in bank){delete bank[x];delete asked[x]}loadTone()}ctx.resume().then(()=>cur=='set'&&paint())}
  else if(a=='bc'){const s=JSON.stringify(S);return navigator.clipboard.writeText(s).then(()=>toast('백업을 복사했어요. 메모장에 붙여 두세요.')).catch(()=>{$('bk').value=s;$('bk').select();toast('자동 복사가 막혀 있어요. 칸의 내용을 직접 복사하세요.')})}
  else if(a=='bi'){let d;try{d=JSON.parse($('bk').value);if(!Array.isArray(d.presets))throw 0}catch(x){return toast('백업 내용이 아니에요. 전체를 다시 붙여넣어 주세요.')}const old=S;const put=x=>{S=x;loadTone();setVol();all();save();if(cur)paint()};put(JSON.parse(JSON.stringify(fix(d))));return toast('백업을 불러왔어요.',()=>put(old))}
