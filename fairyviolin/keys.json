@@ -1,0 +1,14 @@
+{
+ "id": "5e012c62758d",
+ "file": "book-5e012c62758d.bin",
+ "size": 4668445,
+ "iv": "yrazifbk6WdI1WdH",
+ "iter": 600000,
+ "keys": [
+  {
+   "salt": "/3rIf1E2iWf9+QuDDMpOEg==",
+   "iv": "i88crG9EPvQXf/vw",
+   "key": "Gyajg4x3yIk585Gdyj/LLZefbw4JsFGf/lcSdDNkfsCK9jXCSdGowKRpn+71IP8q"
+  }
+ ]
+}

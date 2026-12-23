@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>동화바이올린 플레이북</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data: https://hyunra94.github.io https://hyunra.kr; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="https://hyunra94.github.io/assets/favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6b34a8">
+<meta property="og:title" content="동화바이올린 플레이북">
+<meta property="og:description" content="입장 코드가 있는 분만 열 수 있어요">
+<meta property="og:image" content="https://hyunra94.github.io/assets/og-default.png">
+<meta property="og:url" content="https://hyunra.kr/fairyviolin/">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style id="lockcss">
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(#e4f5fc,#fff 55%,#e6f6e6);color:#33244f;font:500 17px/1.6 'Noto Sans KR',sans-serif;word-break:keep-all}
+main{width:min(100%,430px);background:#fff;border-radius:30px;padding:28px 22px;text-align:center;box-shadow:0 10px 36px #4b2a7b26}
+svg{width:200px;max-width:80%}h1{font:400 34px/1.15 Jua,sans-serif;color:#6b34a8;margin:8px 0}p{margin:0 0 16px}
+input[type=text]{width:100%;height:60px;border:4px solid #dccff0;border-radius:20px;text-align:center;font:400 25px Jua,sans-serif;letter-spacing:1px;color:inherit;text-transform:uppercase;background:#fff}input::placeholder{color:#b9aecb}
+input[type=text]:focus{outline:0;border-color:#6b34a8}button{width:100%;min-height:58px;margin-top:12px;border:0;border-radius:30px;background:#6b34a8;color:#fff;font:400 23px Jua,sans-serif;cursor:pointer}button:disabled{opacity:.6}
+button:focus-visible{outline:4px solid #43c0ea;outline-offset:2px}label.k{display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;margin-top:6px}label.k input{width:24px;height:24px;accent-color:#6b34a8}
+#msg{min-height:28px;margin:8px 0 0;color:#b3172b}#msg.ok{color:#33244f}#bar{height:12px;border-radius:9px;background:#f1eafa;overflow:hidden;margin-top:10px}#bar i{display:block;height:100%;width:0;background:#6b34a8}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 200 92" aria-hidden="true"><g fill="none" stroke="#33244f" stroke-width="2"><path d="M6 24h188M6 37h188M6 63h188M6 76h188"/><path d="M6 50h188" stroke="#e2222e"/></g><g stroke="#33244f" stroke-width="3"><path d="M38 70V38M66 63V31M94 57V25M122 50V18M150 44V12M178 37V8"/></g><g><ellipse cx="31" cy="71" rx="9" ry="7" fill="#8a4fc4"/><ellipse cx="59" cy="64" rx="9" ry="7" fill="#2f57bb"/><ellipse cx="87" cy="58" rx="9" ry="7" fill="#43c0ea"/><ellipse cx="115" cy="51" rx="9" ry="7" fill="#2f8f3a"/><ellipse cx="143" cy="45" rx="9" ry="7" fill="#ffd400"/><ellipse cx="171" cy="38" rx="9" ry="7" fill="#ff8438"/></g></svg>
+<h1>동화바이올린<br>플레이북</h1>
+<form id="f" hidden><p>선생님께 받은 입장 코드를 넣어 주세요</p>
+<input type="text" id="code" aria-label="입장 코드" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
+<label class="k"><input type="checkbox" id="rem" checked>이 기기에서는 다음부터 바로 열기</label>
+<button id="go">들어가기</button></form>
+<p id="msg" role="status" class="ok">준비하고 있어요…</p><div id="bar" hidden><i></i></div>
+</main>
+<script>
+'use strict';
+{
+// 전자책(그림·소리·코드)은 AES-256-GCM으로 암호화되어 있고, 입장 코드가 있어야만 열쇠가 만들어집니다.
+const $ = i => document.getElementById(i), S = crypto.subtle, u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const say = (t, ok) => { $('msg').textContent = t; $('msg').className = ok ? 'ok' : ''; };
+const norm = s => s.normalize('NFKC').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const db = f => new Promise((ok, no) => { const r = indexedDB.open('fairyviolin-key', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('k', 'readwrite'), q = f(t.objectStore('k')); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = () => no(t.error); }; });
+const forget = () => db(s => s.delete('key')).catch(() => {});
+let K;
+async function unwrap(code) { // 코드 -> 열쇠. 맞는 코드가 아니면 복호화 자체가 실패해요
+  const base = await S.importKey('raw', new TextEncoder().encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
+  for (const w of K.keys) {
+    const kek = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: u8(w.salt), iterations: K.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['unwrapKey']);
+    try { return await S.unwrapKey('raw', u8(w.key), kek, { name: 'AES-GCM', iv: u8(w.iv) }, 'AES-GCM', false, ['decrypt']); } catch (e) {}
+  }
+  return null;
+}
+async function open(key) {
+  $('f').hidden = true; $('bar').hidden = false; say('책을 가져오고 있어요…', true);
+  const r = await fetch(K.file); if (!r.ok) throw Error('net');
+  let buf; if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('bar').firstChild.style.width = Math.min(100, n / K.size * 100) + '%'; } buf = await new Blob(parts).arrayBuffer(); } else buf = await r.arrayBuffer();
+  const p = new Uint8Array(await S.decrypt({ name: 'AES-GCM', iv: u8(K.iv) }, key, buf)), hl = new DataView(p.buffer).getUint32(0), head = JSON.parse(new TextDecoder().decode(p.subarray(4, 4 + hl)));
+  const url = {}, text = {}; let o = 4 + hl;
+  for (const [name, len, type] of head) { const b = p.subarray(o, o + len); o += len; if (type.startsWith('text/')) text[name] = new TextDecoder().decode(b); else url[name] = URL.createObjectURL(new Blob([b], { type })); }
+  window.__A = n => url[n];
+  const st = document.createElement('style'); st.textContent = text['style.css'].replace(/url\((img\/[^)]+)\)/g, (m, n) => `url(${url[n]})`);
+  $('lockcss').remove(); document.head.append(st); document.body.innerHTML = text['body.html'];
+  for (const n of ['songs.js', 'app.js']) { const s = document.createElement('script'); s.textContent = text[n]; document.body.append(s); }
+}
+const form = t => { $('bar').hidden = true; $('f').hidden = false; say(t || ''); $('go').disabled = false; };
+$('code').addEventListener('input', e => { const i = e.target; if (i.selectionStart === i.value.length && !(e.inputType || '').startsWith('delete') && !e.isComposing) i.value = norm(i.value).slice(0, 12).replace(/(.{4})(?=.)/g, '$1-'); });
+let miss = 0;
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); if ($('go').disabled) return; if (!norm($('code').value)) return say('입장 코드를 넣어 주세요');
+  $('go').disabled = true; say('코드를 확인하고 있어요…', true);
+  try {
+    const key = await unwrap($('code').value);
+    if (!key) { await new Promise(r => setTimeout(r, Math.min(8000, 500 * 2 ** miss++))); form('코드가 맞지 않아요. 다시 확인해 주세요'); $('code').select(); return; }
+    if ($('rem').checked) await db(s => s.put({ key, id: K.id }, 'key')).catch(() => {}); else await forget();
+    await open(key);
+  } catch (x) { form('책을 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요'); }
+});
+(async () => {
+  if (!window.isSecureContext || !S) return say('이 브라우저에서는 열 수 없어요. 크롬이나 사파리로 열어 주세요');
+  try { const r = await fetch('keys.json', { cache: 'no-cache' }); if (!r.ok) throw 0; K = await r.json(); } catch (e) { return say('인터넷 연결을 확인하고 새로고침해 주세요'); }
+  if (location.hash === '#lock') { await forget(); history.replaceState(null, '', location.pathname); }
+  const s = await db(s => s.get('key')).catch(() => null);
+  if (s && s.id === K.id) { try { return await open(s.key); } catch (e) { return form('책을 열지 못했어요. 코드를 다시 넣어 주세요'); } }
+  if (s) await forget(); form(); $('code').focus();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
