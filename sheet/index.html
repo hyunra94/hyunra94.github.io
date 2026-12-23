@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>노래를 피아노로</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffe4e1">
+<link rel="icon" href="https://hyunra94.github.io/assets/favicon.png">
+<meta property="og:title" content="노래를 피아노로">
+<meta property="og:image" content="https://hyunra94.github.io/assets/og-default.png">
+<meta property="og:url" content="https://hyunra.kr/sheet/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#54304a;--sub:#80586f;--line:#8a5a7c;--hot:#c2366b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;word-break:keep-all;background:linear-gradient(#fff0f5 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#fff0f5 1px,transparent 1px) 0 0/24px 24px,#ffe4e1}
+main{width:min(400px,100%);background:#fffafc;border:2px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 20px rgb(138 90 124/.25)}
+h1{margin:0;padding:10px 14px;background:#dccdf7;border-bottom:2px solid var(--line);font-size:18px;line-height:1.3}h1::before{content:'♥ ';color:var(--hot)}
+form,.box{padding:18px;display:grid;gap:12px}p{margin:0}.small{font-size:14px;color:var(--sub)}
+label{display:grid;gap:4px;font-weight:600}label.ck{display:flex;align-items:center;gap:8px;font-weight:400;min-height:44px}label.ck input{width:20px;height:20px;accent-color:var(--hot)}
+input[type=password],textarea{font:inherit;width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;color:inherit}textarea{font:13px/1.4 monospace;height:120px;word-break:break-all}
+button{font:inherit;font-weight:800;min-height:50px;border:2px solid transparent;border-radius:10px;background:var(--hot);color:#fff;cursor:pointer}button:disabled{opacity:.55}
+.msg{color:var(--hot);font-weight:600}:focus-visible{outline:3px solid #7b5cc4;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>노래를 피아노로</h1>
+  <form id="open" hidden>
+    <input type="text" name="username" autocomplete="username" value="sheet" hidden>
+    <label>비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
+    <label class="ck"><input type="checkbox" id="stay"> 이 기기에서 30일 동안 묻지 않기</label>
+    <button id="go">열기</button>
+    <p id="m1" class="msg" role="alert" hidden></p>
+  </form>
+  <form id="make" hidden>
+    <p id="lead">아직 준비 중인 페이지예요. 주인이라면 여기서 비밀번호를 정해 주세요.</p>
+    <input type="text" name="username" autocomplete="username" value="sheet" hidden>
+    <label>새 비밀번호<input type="password" id="n1" autocomplete="new-password" minlength="10" required></label>
+    <label>한 번 더<input type="password" id="n2" autocomplete="new-password" minlength="10" required></label>
+    <p class="small">10자 이상으로, 다른 곳에서 쓰지 않는 비밀번호를 정해 주세요. 잊어버리면 찾을 수 없고 새로 정해야 해요.</p>
+    <button id="mk">잠금 코드 만들기</button>
+    <p id="m2" class="msg" role="alert" hidden></p>
+  </form>
+  <div class="box" id="done" hidden>
+    <p><b>잠금 코드가 만들어졌어요.</b> 이 코드를 복사해서 Claude 채팅에 붙여 넣어 주세요. 코드에는 비밀번호가 들어 있지 않아요.</p>
+    <textarea id="code" readonly aria-label="잠금 코드"></textarea>
+    <button id="copy" type="button">코드 복사</button>
+    <p class="small">비밀번호는 채팅에 적지 마세요.</p>
+  </div>
+</main>
+<script>
+const LOCK = null/*LOCK*/;
+const $ = i => document.getElementById(i), S = crypto.subtle, EC = { name: 'ECDH', namedCurve: 'P-256' };
+const b64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); }, un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const say = (i, t) => { $(i).textContent = t || ''; $(i).hidden = !t; };
+const passKey = async (pw, salt, it) => S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, await S.importKey('raw', new TextEncoder().encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+const db = (m, f) => new Promise((ok, no) => { const o = indexedDB.open('sheet-lock', 1); o.onupgradeneeded = () => o.result.createObjectStore('k'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('k', m), q = f(t.objectStore('k')); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = () => { o.result.close(); no(t.error); }; }; });
+
+async function enter(priv) {
+  const bits = await S.deriveBits({ name: 'ECDH', public: await S.importKey('raw', un(LOCK.eph), EC, false, []) }, priv, 256);
+  const kek = await S.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('sheet-app') }, await S.importKey('raw', bits, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const r = await fetch('app.bin?v=' + LOCK.v); if (!r.ok) throw new Error('net');
+  const zip = await S.decrypt({ name: 'AES-GCM', iv: un(LOCK.iv) }, kek, await r.arrayBuffer());
+  const app = JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  window.__MODEL = URL.createObjectURL(new Blob([app.model], { type: 'application/json' }));
+  document.open(); document.write(app.html); document.close();
+}
+$('open').onsubmit = async e => {
+  e.preventDefault(); say('m1'); $('go').disabled = true; $('go').textContent = '여는 중'; let priv;
+  try {
+    const raw = await S.decrypt({ name: 'AES-GCM', iv: un(LOCK.c.i) }, await passKey($('pw').value, un(LOCK.c.s), LOCK.c.n), un(LOCK.c.k));
+    priv = await S.importKey('pkcs8', raw, EC, false, ['deriveBits']);
+  } catch { say('m1', '비밀번호가 맞지 않아요.'); $('pw').select(); }
+  if (priv) try { if ($('stay').checked) await db('readwrite', s => s.put({ priv, pub: LOCK.c.p, until: Date.now() + 30 * 864e5 }, 'key')).catch(() => {}); await enter(priv); return; } catch (x) { console.warn(x); say('m1', '앱을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); }
+  $('go').disabled = false; $('go').textContent = '열기';
+};
+$('make').onsubmit = async e => {
+  e.preventDefault(); say('m2'); const a = $('n1').value;
+  if (a.length < 10) return say('m2', '10자 이상으로 정해 주세요.');
+  if (a !== $('n2').value) return say('m2', '두 비밀번호가 서로 달라요.');
+  if (new Set(a).size < 5) return say('m2', '너무 쉬운 비밀번호예요. 더 다양한 글자를 섞어 주세요.');
+  $('mk').disabled = true; $('mk').textContent = '만드는 중';
+  try {
+    const kp = await S.generateKey(EC, true, ['deriveBits']), s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), n = 600000;
+    const k = await S.encrypt({ name: 'AES-GCM', iv: i }, await passKey(a, s, n), await S.exportKey('pkcs8', kp.privateKey));
+    $('code').value = 'SHEET1.' + b64(new TextEncoder().encode(JSON.stringify({ n, s: b64(s), i: b64(i), k: b64(k), p: b64(await S.exportKey('raw', kp.publicKey)) }))); $('n1').value = $('n2').value = ''; $('make').hidden = true; $('done').hidden = false;
+  } catch (x) { console.warn(x); say('m2', '코드를 만들지 못했어요. 다른 브라우저에서 다시 해 주세요.'); $('mk').disabled = false; $('mk').textContent = '잠금 코드 만들기'; }
+};
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('code').value); $('copy').textContent = '복사했어요'; } catch { $('code').focus(); $('code').select(); $('copy').textContent = '길게 눌러 복사해 주세요'; } };
+(async () => {
+  if (!LOCK || location.hash === '#setup') { if (LOCK) $('lead').textContent = '비밀번호를 바꾸려면 새로 정해 주세요. 만든 코드를 Claude 채팅에 붙여 넣어야 바뀌어요.'; $('make').hidden = false; return; }
+  try { const r = await db('readonly', s => s.get('key')); if (r && r.pub === LOCK.c.p && r.until > Date.now()) return await enter(r.priv); } catch (x) { console.warn(x); }
+  $('open').hidden = false; $('pw').focus();
+})();
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
