@@ -223,6 +223,7 @@ function label(code,ctx={}){
   if(al)return {...label(c,{custom:ctx.custom}),t:al,named:1};
   if(c===''||c==='KC_NO'||c==='XXXXXXX'||c==='0x0000')return{t:'',k:'no',d:'비어 있음'};
   if(/^(KC_TRNS|KC_TRANSPARENT|_______|0x0001)$/.test(c))return{t:'▽',k:'tr',d:'아래 레이어 키 그대로'};
+  if(m=/^=L(\d{1,2})$/.exec(c))return{t:'L'+m[1],l:+m[1],k:'ly',d:'레이어 '+m[1]};
   if(c[0]==='=')return{t:c.slice(1),k:'',d:c.slice(1)};
   if(c[0]==='?')return{t:c.slice(1)+'?',k:'uk',d:c.slice(1)+'… 캡처에서 글자가 잘린 키'};
   if(T[c])return{t:T[c],k:'sp',d:T[c]};
@@ -362,13 +363,14 @@ function paint(){
       const old=cmp&&has?(cmp.layers[i]||[])[ix]:undefined;
       const ch=cmp&&has&&old!==code;
       const nm=v=>v.k==='tr'?'그대로':(v.t+(v.h?' ('+v.h+')':''))||'비움';if(ch)chg.push([i?label(raw.layers[0][ix],cx).t||(k[0]+','+k[1]):'',old===undefined?'없음':nm(label(old,cx)),nm(b)]);
-      const note=nk[i+':'+ix]||'';if(note)kms.push([(b.k==='tr'?label(raw.layers[0][ix],cx).t:b.t)||'빈 키',note]);
-      const hit=q&&(note||b.k!=='tr'&&b.k!=='no')&&(note+' '+(b.k==='tr'?'':b.t+' '+b.d+' '+code)).toLowerCase().replace(/\s/g,'').includes(q);if(hit)hits++;
+      const so=(ver.notes||{}).h||{},nid=i+':'+ix;if(nid in so)b.h=so[nid];
+      const note=nk[nid]||'';if(note)kms.push([(b.k==='tr'?label(raw.layers[0][ix],cx).t:b.t)||'빈 키',note]);
+      const hit=q&&(note||b.k!=='tr'&&b.k!=='no')&&(note+' '+(b.k==='tr'?'':b.t+' '+b.d+' '+code+' '+(b.h||''))).toLowerCase().replace(/\s/g,'').includes(q);if(hit)hits++;
       if(!has&&k[8]>=0)t='노브';
       if(t==='Backspace'&&(k[4]||1)<1.5)t='Bksp';
       if(!cls&&b.k==='')cls=/^(Esc|Enter)$/.test(t)?'ac':/^[←→↑↓]$/.test(t)?'ar':t.length>1?'md':'';
-      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.28*k[4]/word,t.split(' ').length>2&&k[4]<1.4?.19:1,t.length>9&&k[4]<1.4?.2:1);
-      return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}${note?' nt':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d+(note?'\n메모: '+note:''))}" aria-label="${esc(b.d+(note?', 메모 있음':''))}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small>${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
+      const word=Math.max(1,...t.split(/[ +/]/).map(w=>[...w].reduce((s,c)=>s+(c.charCodeAt(0)>0x2000?1.6:1),0))),f=Math.min(t.length<2?.36:.27,1.28*k[4]/word,b.h&&k[5]<1.5?.25:1,t.split(' ').length>2&&k[4]<1.4?.19:1,t.length>9&&k[4]<1.4?.2:1);
+      return`<button type="button" class="k ${cls}${k[8]>=0?' kn':''}${ch?' ch':''}${hit?' hit':''}${note?' nt':''}" data-c="${esc(code)}" data-i="${ix}" data-n="${i}" title="${esc(b.d+(nid in so&&b.h?' ('+b.h+')':'')+(note?'\n메모: '+note:''))}" aria-label="${esc(b.d+(nid in so&&b.h?', '+b.h:'')+(note?', 메모 있음':''))}" style="--x:${k[2]-geo.x0};--y:${k[3]-geo.y0};--w:${k[4]};--h:${k[5]};--f:${Math.max(f,.17).toFixed(3)}${b.l!=null?';--lc:'+col(b.l):''}${k[9]?`;transform:rotate(${k[9]}deg);transform-origin:calc(var(--u)*${k[10]-k[2]}) calc(var(--u)*${k[11]-k[3]})`:''}">${b.h?`<span>${esc(t)}</span><small style="font-size:calc(var(--u)*${Math.min(.19,1.05*(k[4]||1)/Math.max(1,[...b.h].length*.9)).toFixed(3)})">${esc(b.h)}</small>`:`<span>${esc(t)}</span>`}</button>`}).join('');
     const enc=(raw.encoders||[]).map((e,n)=>Array.isArray(e)&&e[i]?`노브${raw.encoders.length>1?' '+(n+1):''}: 왼쪽 ${label(e[i][0],cx).k==='tr'?'그대로':label(e[i][0],cx).t||'비움'}, 오른쪽 ${label(e[i][1],cx).k==='tr'?'그대로':label(e[i][1],cx).t||'비움'}`:'').filter(Boolean);
     const u=l.filter(c=>!['no','tr'].includes(label(c).k)).length;
     return`<section class="win" style="--c:${col(i)}"><div class="top"><b>레이어 ${i}</b><input id="ln${i}" data-name="${i}" aria-label="레이어 ${i} 이름" value="${esc((ver.names||[])[i]||'')}" placeholder="이름 붙이기"${cur.ex?' readonly':''} maxlength="30"><span>${cmp?chg.length+'개 바뀜':'키 '+u+'개'}</span></div><div class="pan${q?' dim':''}"><div class="kb" style="--bw:${geo.w};--bh:${geo.h}">${keys}</div></div>${enc.length||chg.length?`<div class="more">${enc.map(e=>`<p>${esc(e)}</p>`).join('')}${chg.length?`<details><summary>바뀐 키 ${chg.length}개 목록</summary><ul class="chg">${chg.map(c=>`<li>${c[0]?`<b>${esc(c[0])}</b> 자리: `:''}<s>${esc(c[1])}</s> → ${esc(c[2])}</li>`).join('')}</ul></details>`:''}</div>`:''}${kms.length?`<ul class="km">${kms.map(m=>`<li><b>${esc(m[0])}</b> ${esc(m[1])}</li>`).join('')}</ul>`:''}${cur.ex?'':`<div class="lm"><textarea class="memo" id="lm${i}" data-memo="${i}" rows="1" maxlength="1000" aria-label="레이어 ${i} 메모" placeholder="레이어 메모">${esc(lm)}</textarea></div>`}</section>`}).join('');
@@ -472,16 +474,17 @@ const mainEl=document.querySelector('main');
 mainEl.addEventListener('input',e=>{const w=e.target.dataset.memo;if(w==null||!cur||cur.ex)return;grow(e.target);typed.set(cur.vid+'|'+w,e.target.value);clearTimeout(mt);mt=setTimeout(flush,800)});
 mainEl.addEventListener('change',e=>{if(e.target.dataset.memo!=null)flush()});
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
-const withKey=(v,k,t)=>{const m={...(v.notes||{}).k};t?m[k]=t:delete m[k];return{...v,notes:{...v.notes,k:m}}};
+/* 키 메모(t)와 빨간 글씨(h). 빨간 글씨가 원래 표시(d)와 같으면 따로 저장하지 않는다 */
+const withKey=(v,k,t,h,d)=>{const m={...(v.notes||{}).k},x={...(v.notes||{}).h};t?m[k]=t:delete m[k];h!==d?x[k]=h:delete x[k];return{...v,notes:{...v.notes,k:m,h:x}}};
 $('layers').addEventListener('click',e=>{const k=e.target.closest('.k');if(!k||!cur)return;
   const c=k.dataset.c,b=label(c,{custom:cur.def.custom,macros:cur.raw.macros}),al=(cur.board.alias||{})[c]||'',plain=b.k==='no'||b.k==='tr'||cur.ex;
   const man=cur.ver.manual,ix=+k.dataset.i,ln=+k.dataset.n;
-  const nid=ln+':'+ix,old=((cur.ver.notes||{}).k||{})[nid]||'',vid=cur.vid,NF=cur.ex?'':`<label>이 키 메모 (선택)<textarea class="field" id="kM" rows="2" maxlength="500" placeholder="예: 길게 누르면 녹화 시작">${esc(old)}</textarea></label>`;
+  const nid=ln+':'+ix,old=((cur.ver.notes||{}).k||{})[nid]||'',vid=cur.vid,h0=b.h||'',hs=(cur.ver.notes||{}).h||{},hv=nid in hs?hs[nid]:h0,NF=cur.ex?'':F('빨간 작은 글씨 (선택)','kH',hv,'maxlength="10" list="kHs" autocomplete="off" placeholder="예: 누를 때, 전환"')+`<datalist id="kHs">${['누를 때','전환','길게','두 번','한 번만'].map(x=>`<option value="${x}">`).join('')}</datalist><label>이 키 메모 (선택)<textarea class="field" id="kM" rows="2" maxlength="500" placeholder="예: 길게 누르면 녹화 시작">${esc(old)}</textarea></label>`;
   if(man)return ask('레이어 '+ln+' 키 고치기',`<p>${esc(b.d)}</p>${F('이 키에 표시할 글자','kE',c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t,'maxlength="24" placeholder="예: Ctrl+Alt+Del"')}${NF}`,[['닫기','',null],['저장','go',async()=>{
-    const id=vid,v=withKey(S.versions[id],nid,$('kM').value.trim()),j=JSON.parse(v.raw),t=$('kE').value.trim();if(t!==(c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t))j.layers[ln][ix]=t?'='+t:'KC_NO';await save('versions',id,{...v,raw:JSON.stringify(j)});close();draw()}]]);
+    const id=vid,v=withKey(S.versions[id],nid,$('kM').value.trim(),$('kH').value.trim(),h0),j=JSON.parse(v.raw),t=$('kE').value.trim();if(t!==(c==='KC_NO'?'':c[0]==='?'?c.slice(1):b.t))j.layers[ln][ix]=t?'='+t:'KC_NO';await save('versions',id,{...v,raw:JSON.stringify(j)});close();draw()}]]);
   const col=cur.raw.layers.map((l,i)=>[i,label(l[k.dataset.i],ctx())]).filter(x=>x[1].k!=='no'&&x[1].k!=='tr');
   ask(al||b.t.replace('▽','')||(b.k==='tr'?'아래 레이어 그대로':'빈 키'),`<p>${esc(b.d)}</p><p>이 자리의 키: ${col.map(x=>`<b>레이어 ${x[0]}</b> ${esc(x[1].t)}`).join(' / ')||'없음'}</p><p><code>${esc(c)}</code></p>${plain?'':F('이 키를 부를 이름 (선택)','kA',al,'maxlength="16" placeholder="예: 화면 캡처"')}${NF}`,
-  cur.ex?[['닫기','',null]]:[['닫기','',null],['저장','go',async()=>{const nt=$('kM').value.trim();if(nt!==old)await save('versions',vid,withKey(S.versions[vid],nid,nt));if(plain){close();return draw()}const o={...S.boards[U.b]},a={...o.alias},v=$('kA').value.trim();v?a[c]=v:delete a[c];if(v!==al)await save('boards',U.b,{...o,alias:a});close();draw()}]]);
+  cur.ex?[['닫기','',null]]:[['닫기','',null],['저장','go',async()=>{const nt=$('kM').value.trim(),nh=$('kH').value.trim();if(nt!==old||nh!==hv)await save('versions',vid,withKey(S.versions[vid],nid,nt,nh,h0));if(plain){close();return draw()}const o={...S.boards[U.b]},a={...o.alias},v=$('kA').value.trim();v?a[c]=v:delete a[c];if(v!==al)await save('boards',U.b,{...o,alias:a});close();draw()}]]);
 });
 $('editV').onclick=()=>{if(!cur||cur.ex)return;const id=cur.vid,v=S.versions[id];
   ask('버전 수정',F('버전 이름','eN',v.name,'maxlength="40"')+F('날짜','eD',v.date,'type="date"'),
