@@ -1,14 +1,18 @@
 {
- "id": "56eb4a051716",
- "file": "book-56eb4a051716.bin",
- "size": 13876235,
- "iv": "nme83ANkDUGc/nHG",
+ "id": "b59ad0dc8f8a",
+ "file": "book-b59ad0dc8f8a.bin",
+ "size": 13888826,
+ "iv": "TGV8MsfqCYgv5mZf",
  "iter": 600000,
+ "bgm": {
+  "file": "bgm-b59ad0dc8f8a.bin",
+  "iv": "sE9Vo7UMXbK8Qs1/"
+ },
  "keys": [
   {
-   "salt": "Zni6Hb9JhY6Wi1Kh2BeeyA==",
-   "iv": "Qo8/vkKv52mHOLta",
-   "key": "xIORwwoL0elanuYB7xQGzqsfNv2f8scoXv5ojcOsVWhXMkRzJeBsn3LgMEZT+4Gj"
+   "salt": "BmN2eNF5Ux2+WvApnd0RbA==",
+   "iv": "o7HYHSWqWk8IZO16",
+   "key": "J1CO8n/+ns7Wm0zVdGsNwhJXcIkRDm7/ZlOdif+qB3AVNhZzWBgpReZtPwL/PF+O"
   }
  ]
 }

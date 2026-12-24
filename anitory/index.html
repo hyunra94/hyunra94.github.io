@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' blob: data: https://hyunra94.github.io https://hyunra.kr; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' blob: data: https://hyunra94.github.io https://hyunra.kr; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; media-src blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -64,6 +64,7 @@ async function open(key) {
   const url = {}, text = {}; let o = 4 + hl;
   for (const [name, len, type] of head) { const b = p.subarray(o, o + len); o += len; if (type.startsWith('text/')) text[name] = new TextDecoder().decode(b); else url[name] = URL.createObjectURL(new Blob([b], { type })); }
   window.__A = n => url[n];
+  window.__BGM = async () => { const r = await fetch(K.bgm.file); if (!r.ok) throw Error('net'); return URL.createObjectURL(new Blob([await S.decrypt({ name: 'AES-GCM', iv: u8(K.bgm.iv) }, key, await r.arrayBuffer())], { type: 'audio/mpeg' })); };
   const st = document.createElement('style'); st.textContent = text['style.css'].replace(/url\((img\/[^)]+)\)/g, (m, n) => `url(${url[n]})`);
   $('lockcss').remove(); document.head.append(st); document.body.innerHTML = text['body.html'];
   for (const n of ['songs.js', 'voice.js', 'sing.js', 'app.js']) { const s = document.createElement('script'); s.textContent = text[n]; document.body.append(s); }
