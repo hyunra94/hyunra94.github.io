@@ -1,5 +1,5 @@
 // 한 번 연 책은 인터넷이 끊겨도 열리도록 암호화된 상태 그대로 저장합니다.
-const C = 'fairyviolin-77cba2db016a', CORE = ['./', 'keys.json', 'book-77cba2db016a.bin', 'manifest.webmanifest', 'icon-192.png'];
+const C = 'fairyviolin-28b90bab9865', CORE = ['./', 'keys.json', 'book-28b90bab9865.bin', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('fairyviolin-') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
