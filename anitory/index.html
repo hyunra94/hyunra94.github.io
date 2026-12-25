@@ -71,6 +71,16 @@ async function open(key) {
 }
 const form = t => { $('bar').hidden = true; $('f').hidden = false; say(t || ''); $('go').disabled = false; };
 $('code').addEventListener('input', e => { const i = e.target; if (i.selectionStart === i.value.length && !(e.inputType || '').startsWith('delete') && !e.isComposing) i.value = norm(i.value).slice(0, 12).replace(/(.{4})(?=.)/g, '$1-'); });
+// 화면을 누르지 않아도 키보드로 바로 칠 수 있게: 어디서 치든 코드 칸으로 보내요
+const ready = () => { const c = $('code'); if (c && !$('f').hidden && document.activeElement !== c) c.focus({ preventScroll: true }); };
+const typed = e => {
+  const c = $('code'); if (!c) return removeEventListener('keydown', typed, true); if (e.target === c || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const on = e.target.closest && e.target.closest('button,label,input'), dig = /^(Digit|Numpad)(\d)$/.exec(e.code || ''), k = dig ? dig[2] : e.key;
+  if (/^[0-9a-z-]$/i.test(k)) { e.preventDefault(); c.value += k; c.dispatchEvent(new Event('input')); }
+  else if (e.key === 'Backspace') { e.preventDefault(); c.value = c.value.slice(0, -1); } else if (e.key === 'Enter' && !on && !$('f').hidden) { e.preventDefault(); $('f').requestSubmit(); } else return;
+  ready();
+};
+addEventListener('keydown', typed, true); addEventListener('focus', ready); addEventListener('pageshow', ready);
 let miss = 0;
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); if ($('go').disabled) return; if (!norm($('code').value)) return say('입장 코드를 넣어 주세요');
@@ -88,7 +98,7 @@ $('f').addEventListener('submit', async e => {
   if (location.hash === '#lock') { await forget(); history.replaceState(null, '', location.pathname); }
   const s = await db(s => s.get('key')).catch(() => null);
   if (s && s.id === K.id) { try { return await open(s.key); } catch (e) { return form('책을 열지 못했어요. 코드를 다시 넣어 주세요'); } }
-  if (s) await forget(); form(); $('code').focus();
+  if (s) await forget(); form(); ready(); setTimeout(ready, 300);
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
